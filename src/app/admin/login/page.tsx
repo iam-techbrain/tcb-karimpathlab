@@ -4,12 +4,16 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Lock, User, ArrowLeft, ShieldCheck, Eye, EyeOff, Sparkles } from "lucide-react";
+import { Lock, User, ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [username, setUsername] = useState("admin");
-  const [password, setPassword] = useState("admin@karim2024");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -34,135 +38,111 @@ export default function AdminLoginPage() {
         return;
       }
 
-      // Save token to localStorage as client backup
       if (typeof window !== "undefined") {
         localStorage.setItem("kpl_admin_auth", "true");
       }
 
       router.push("/admin");
-    } catch (err: any) {
+    } catch {
       setErrorMessage("Network error or server unreachable");
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-950 flex flex-col justify-center items-center px-4 py-12 relative overflow-hidden">
-      {/* Ambient background glow */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none"></div>
+    <div className="min-h-screen bg-white flex flex-col justify-center items-center px-4 py-12">
+      <div className="w-full max-w-md space-y-4">
+        <Button variant="ghost" size="sm" asChild className="px-2 text-muted-foreground">
+          <Link href="/">
+            <ArrowLeft className="w-4 h-4 mr-1.5" />
+            Back to Home
+          </Link>
+        </Button>
 
-      {/* Back to Home Button */}
-      <div className="w-full max-w-md mb-6">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-xs font-mono text-emerald-300 hover:text-emerald-100 transition-colors bg-white/5 border border-white/10 px-3.5 py-2 rounded-xl backdrop-blur-md"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Karim Path Lab Home</span>
-        </Link>
-      </div>
-
-      {/* Login Card */}
-      <div className="w-full max-w-md bg-slate-900/80 backdrop-blur-xl border border-emerald-500/30 rounded-3xl p-8 shadow-2xl relative">
-        <div className="flex flex-col items-center text-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-white p-1 border-2 border-emerald-400 shadow-lg shadow-emerald-500/20 mb-4 flex items-center justify-center">
-            <Image
-              src="/images/karim-logo.png"
-              alt="Karim Path Lab Logo"
-              width={56}
-              height={56}
-              className="rounded-xl object-contain"
-            />
-          </div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[11px] font-mono font-bold mb-2">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>SECURE MANAGEMENT PORTAL</span>
-          </div>
-          <h1 className="font-display font-extrabold text-2xl text-white">
-            Karim Path Lab Admin
-          </h1>
-          <p className="text-slate-400 text-xs mt-1">
-            Manage services, connected hospitals &amp; partner labs
-          </p>
-        </div>
-
-        {/* Demo Credentials Helper Box */}
-        <div className="mb-6 p-3.5 rounded-2xl bg-emerald-950/60 border border-emerald-500/30 text-emerald-200 text-xs">
-          <div className="flex items-center gap-2 font-bold text-emerald-300 mb-1 font-mono">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Default Admin Credentials:</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2 text-[11px] font-mono mt-1 text-slate-300">
-            <div>User: <span className="text-emerald-400 font-bold">admin</span></div>
-            <div>Pass: <span className="text-emerald-400 font-bold">admin@karim2024</span></div>
-          </div>
-        </div>
-
-        {errorMessage && (
-          <div className="mb-6 p-3.5 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-200 text-xs text-center font-medium">
-            {errorMessage}
-          </div>
-        )}
-
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="block text-xs font-mono font-semibold text-slate-300 mb-1.5">
-              Username
-            </label>
-            <div className="relative">
-              <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="w-full bg-slate-950/70 border border-slate-700 focus:border-emerald-500 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all font-mono"
-                placeholder="admin"
+        <Card className="bg-white shadow-card">
+          <CardHeader className="text-center space-y-3 pb-4">
+            <div className="w-20 h-20 rounded-full overflow-hidden border border-border mx-auto bg-white shadow-sm">
+              <Image
+                src="/images/karim-logo.png"
+                alt="Karim Path Lab"
+                width={80}
+                height={80}
+                className="w-full h-full object-cover"
               />
             </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-mono font-semibold text-slate-300 mb-1.5">
-              Password
-            </label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type={showPassword ? "text" : "password"}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-slate-950/70 border border-slate-700 focus:border-emerald-500 rounded-xl pl-10 pr-10 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all font-mono"
-                placeholder="••••••••••••"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
+            <div>
+              <CardTitle className="font-display text-xl">Admin Sign In</CardTitle>
+              <CardDescription className="text-xs mt-1">
+                Karim Path Lab Management Portal
+              </CardDescription>
             </div>
-          </div>
+          </CardHeader>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full mt-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold py-3 rounded-xl shadow-lg shadow-emerald-700/30 transition-all text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
-          >
-            {loading ? (
-              <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-            ) : (
-              <span>Sign In to Dashboard</span>
+          <CardContent className="space-y-4">
+            {errorMessage && (
+              <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-xs text-center font-medium">
+                {errorMessage}
+              </div>
             )}
-          </button>
-        </form>
 
-        <p className="text-center text-slate-500 text-[11px] mt-6">
-          Protected Area · Authorized Staff &amp; Doctors Only
-        </p>
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="admin-user" className="text-xs font-semibold">
+                  Username
+                </Label>
+                <div className="relative">
+                  <User className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Input
+                    id="admin-user"
+                    type="text"
+                    required
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="Enter username"
+                    className="pl-9"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="admin-pass" className="text-xs font-semibold">
+                  Password
+                </Label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Input
+                    id="admin-pass"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter password"
+                    className="pl-9 pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label="Toggle password visibility"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <Button type="submit" disabled={loading} className="w-full font-display">
+                {loading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Signing in...
+                  </>
+                ) : (
+                  "Sign In"
+                )}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

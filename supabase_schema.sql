@@ -188,4 +188,34 @@ CREATE POLICY "Public can insert bookings" ON public.bookings FOR INSERT WITH CH
 DROP POLICY IF EXISTS "Public can view bookings" ON public.bookings;
 CREATE POLICY "Public can view bookings" ON public.bookings FOR SELECT USING (true);
 
+-- ==============================================================================
+-- TABLE 6: reviews (Patient Reviews & Feedback)
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS public.reviews (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    location TEXT NOT NULL,
+    rating INTEGER NOT NULL DEFAULT 5,
+    comment TEXT NOT NULL,
+    verified BOOLEAN DEFAULT true,
+    date TEXT DEFAULT 'Just now',
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.reviews ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public can view reviews" ON public.reviews;
+CREATE POLICY "Public can view reviews" ON public.reviews FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Public can insert reviews" ON public.reviews;
+CREATE POLICY "Public can insert reviews" ON public.reviews FOR INSERT WITH CHECK (true);
+
+INSERT INTO public.reviews (id, name, location, rating, comment, verified, date)
+VALUES
+    ('rev-1', 'Rajesh Verma', 'Kankarbagh, Patna', 5, 'Saba arrived right on time at 7 AM in Kankarbagh. Blood sample collection was completely painless and I got my CBC report on WhatsApp by evening!', true, '2 days ago'),
+    ('rev-2', 'Sneha Sharma', 'Boring Road, Patna', 5, 'Booked Full Body Checkup for my elderly parents. The digital pass generator is so fast. Polite technician and sterile kit used.', true, '1 week ago'),
+    ('rev-3', 'Md. Rizwan', 'Patna City', 5, 'Needed urgent Dengue report for my son. Saba came within 45 minutes of WhatsApp booking. Very reliable doorstep service in Patna.', true, '2 weeks ago'),
+    ('rev-4', 'Priya Kumari', 'Danapur, Patna', 5, 'Very clean and hygienic blood collection. Received my Thyroid and CBC PDF reports directly on WhatsApp the same evening.', true, '3 weeks ago')
+ON CONFLICT (id) DO NOTHING;
+
 -- Done!

@@ -18,6 +18,7 @@ import {
   dbGetDatabaseStats,
 } from "@/lib/db";
 import { supabase } from "@/lib/supabase";
+import defaultServiceAreas from "@/data/serviceAreas.json";
 
 export const runtime = "nodejs";
 
@@ -34,6 +35,21 @@ export async function GET() {
       badgeText: "20% OFF",
       title: "FLAT 20% OFF ON ALL LAB PACKAGES",
     };
+    let heroHighlights = [
+      { id: "hl-1", title: "Zero Home Fee", subtitle: "Free collection", icon: "CheckCircle2" },
+      { id: "hl-2", title: "Fast Reports", subtitle: "6 to 12 Hours", icon: "Clock" },
+      { id: "hl-3", title: "FLAT 20% OFF", subtitle: "All packages", icon: "BadgePercent" },
+    ];
+    let siteContact = {
+      companyName: "Karim Path Lab",
+      phlebotomist: "Saba Hussain",
+      callingNumber: "+91 72772 69501",
+      whatsappNumber: "917277269501",
+      email: "sabakarim00786@gmail.com",
+      address: "Jethuli, Patna, Bihar - 803201",
+      description: "Registered diagnostic service headquartered in Patna, Bihar. Providing sample collection across all major service areas.",
+    };
+    let serviceAreas = defaultServiceAreas;
 
     let supabaseTablesReady = false;
     let databaseSource = "SQLite Native (karim_path_lab.db)";
@@ -99,6 +115,27 @@ export async function GET() {
           if (offerRow) {
             try { globalOffer = typeof offerRow.value === "string" ? JSON.parse(offerRow.value) : offerRow.value; } catch { globalOffer = offerRow.value; }
           }
+          const highlightsRow = sbSettings.data.find((s: any) => s.key === "hero_highlights");
+          if (highlightsRow) {
+            try {
+              const parsed = typeof highlightsRow.value === "string" ? JSON.parse(highlightsRow.value) : highlightsRow.value;
+              if (Array.isArray(parsed)) heroHighlights = parsed;
+            } catch {}
+          }
+          const contactRow = sbSettings.data.find((s: any) => s.key === "site_contact");
+          if (contactRow) {
+            try {
+              const parsed = typeof contactRow.value === "string" ? JSON.parse(contactRow.value) : contactRow.value;
+              if (parsed && typeof parsed === "object") siteContact = { ...siteContact, ...parsed };
+            } catch {}
+          }
+          const areasRow = sbSettings.data.find((s: any) => s.key === "service_areas");
+          if (areasRow) {
+            try {
+              const parsed = typeof areasRow.value === "string" ? JSON.parse(areasRow.value) : areasRow.value;
+              if (parsed && typeof parsed === "object") serviceAreas = parsed;
+            } catch {}
+          }
         }
 
         if (!sbBookings.error && sbBookings.data) {
@@ -130,6 +167,9 @@ export async function GET() {
       bookings = dbGetBookings();
       logoUrl = dbGetSetting("logo_url", "/images/karim-logo.png");
       globalOffer = dbGetSetting("global_offer", globalOffer);
+      heroHighlights = dbGetSetting("hero_highlights", heroHighlights);
+      siteContact = dbGetSetting("site_contact", siteContact);
+      serviceAreas = dbGetSetting("service_areas", serviceAreas);
     }
 
     const dbStats = dbGetDatabaseStats();
@@ -141,6 +181,9 @@ export async function GET() {
       bookings,
       logoUrl,
       globalOffer,
+      heroHighlights,
+      siteContact,
+      serviceAreas,
       database: {
         ...dbStats,
         supabaseConnected: true,
@@ -163,7 +206,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { type, item, logoUrl, globalOffer, action, discountPercentage } = body;
+    const { type, item, logoUrl, globalOffer, heroHighlights, siteContact, serviceAreas, action, discountPercentage } = body;
 
     // Action 1: Sync all data into Supabase Cloud Database
     if (action === "sync_to_supabase" || action === "seed_database") {
@@ -305,6 +348,38 @@ export async function POST(request: Request) {
           }
         }
       } catch (_) {}
+    }
+
+    // Action 3b: Hero Highlights Update (Supabase + SQLite)
+    if (type === "hero_highlights" || heroHighlights !== undefined) {
+      const nextHighlights = Array.isArray(heroHighlights) ? heroHighlights : Array.isArray(item) ? item : [];
+      dbSetSetting("hero_highlights", nextHighlights);
+
+      try {
+        await supabase.from("site_settings").upsert([
+          { key: "hero_highlights", value: JSON.stringify(nextHighlights), updated_at: new Date().toISOString() },
+        ]);
+      } catch (_) {}
+    }
+
+    // Action 3c: Site Contact & Service Areas Update (Supabase + SQLite)
+    if (type === "site_settings" || siteContact !== undefined || serviceAreas !== undefined) {
+      if (siteContact !== undefined) {
+        dbSetSetting("site_contact", siteContact);
+        try {
+          await supabase.from("site_settings").upsert([
+            { key: "site_contact", value: JSON.stringify(siteContact), updated_at: new Date().toISOString() },
+          ]);
+        } catch (_) {}
+      }
+      if (serviceAreas !== undefined) {
+        dbSetSetting("service_areas", serviceAreas);
+        try {
+          await supabase.from("site_settings").upsert([
+            { key: "service_areas", value: JSON.stringify(serviceAreas), updated_at: new Date().toISOString() },
+          ]);
+        } catch (_) {}
+      }
     }
 
     // Action 4: Single Item Upsert (Service / Hospital / Lab / Booking)

@@ -93,6 +93,20 @@ function initDatabase(db: DatabaseSync) {
     );
   `);
 
+  // 6. Patient Reviews Table
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS reviews (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      location TEXT NOT NULL,
+      rating INTEGER NOT NULL DEFAULT 5,
+      comment TEXT NOT NULL,
+      verified INTEGER DEFAULT 1,
+      date TEXT DEFAULT 'Just now',
+      created_at TEXT
+    );
+  `);
+
   // Column migration guards to ensure all fields exist
   try { db.exec("ALTER TABLE services ADD COLUMN updated_at TEXT"); } catch (_) {}
   try { db.exec("ALTER TABLE services ADD COLUMN original_price INTEGER NOT NULL DEFAULT 400"); } catch (_) {}
@@ -478,12 +492,64 @@ export function dbDeleteBooking(id: string) {
   return dbGetBookings();
 }
 
+export function dbGetReviews() {
+  const db = getDatabase();
+  const rows: any[] = db.prepare("SELECT * FROM reviews ORDER BY created_at DESC").all();
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    location: r.location,
+    rating: Number(r.rating),
+    comment: r.comment,
+    verified: Boolean(r.verified),
+    date: r.date || "Just now",
+    createdAt: r.created_at,
+  }));
+}
+
+export function dbInsertReview(review: {
+  id?: string;
+  name: string;
+  location: string;
+  rating: number;
+  comment: string;
+  verified?: boolean;
+  date?: string;
+}) {
+  const db = getDatabase();
+  const id = review.id || `rev-${Date.now()}`;
+  const now = new Date().toISOString();
+  db.prepare(`
+    INSERT INTO reviews (id, name, location, rating, comment, verified, date, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    id,
+    review.name,
+    review.location || "Verified Patient",
+    Number(review.rating || 5),
+    review.comment,
+    review.verified === false ? 0 : 1,
+    review.date || "Just now",
+    now
+  );
+  return {
+    id,
+    name: review.name,
+    location: review.location || "Verified Patient",
+    rating: Number(review.rating || 5),
+    comment: review.comment,
+    verified: review.verified !== false,
+    date: review.date || "Just now",
+  };
+}
+
 export function dbGetDatabaseStats() {
   const db = getDatabase();
   const sRow: any = db.prepare("SELECT COUNT(*) as count FROM services").get();
   const hRow: any = db.prepare("SELECT COUNT(*) as count FROM hospitals").get();
   const lRow: any = db.prepare("SELECT COUNT(*) as count FROM partner_labs").get();
   const bRow: any = db.prepare("SELECT COUNT(*) as count FROM bookings").get();
+  const rRow: any = db.prepare("SELECT COUNT(*) as count FROM reviews").get();
 
   return {
     engine: "SQLite Native",
@@ -494,6 +560,7 @@ export function dbGetDatabaseStats() {
       hospitals: Number(hRow?.count || 0),
       partnerLabs: Number(lRow?.count || 0),
       bookings: Number(bRow?.count || 0),
+      reviews: Number(rRow?.count || 0),
     },
   };
 }

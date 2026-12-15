@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 interface MobileStickyBarProps {
   onOpenBooking: () => void;
@@ -10,20 +12,21 @@ export default function MobileStickyBar({ onOpenBooking }: MobileStickyBarProps)
   return (
     <>
       <div className="fixed bottom-4 inset-x-4 z-30 md:hidden max-w-sm mx-auto">
-        <button
+        <Button
           onClick={onOpenBooking}
-          className="w-full btn-primary text-white font-display font-bold text-xs rounded-2xl py-3.5 px-5 flex items-center justify-between shadow-2xl cursor-pointer"
+          size="lg"
+          className="w-full justify-between rounded-xl shadow-lg font-display text-xs"
         >
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
+          <span className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-white live-dot" />
             <span>Book Doorstep Test</span>
-          </div>
-          <span className="bg-white/20 text-white px-2 py-0.5 rounded text-[10px] font-mono font-bold">
-            20% OFF
           </span>
-        </button>
+          <Badge variant="secondary" className="bg-white/20 text-white border-0 text-[10px] font-mono">
+            20% OFF
+          </Badge>
+        </Button>
       </div>
-      <div className="h-16 md:hidden"></div>
+      <div className="h-16 md:hidden" />
     </>
   );
 }

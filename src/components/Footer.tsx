@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { LAB_CONTACT } from "@/data/testsData";
+import { Separator } from "@/components/ui/separator";
 
 interface FooterProps {
   onOpenBooking: (testName?: string) => void;
@@ -10,157 +11,92 @@ interface FooterProps {
 
 export default function Footer({ onOpenBooking }: FooterProps) {
   const [currentLogo, setCurrentLogo] = useState<string>("/images/karim-logo.png");
+  const [contact, setContact] = useState({
+    companyName: "KARIM PATH LAB",
+    callingNumber: LAB_CONTACT.phone,
+    email: LAB_CONTACT.email,
+    address: "Jethuli, Patna, Bihar",
+  });
 
   useEffect(() => {
     fetch("/api/admin/data")
       .then((res) => res.json())
       .then((data) => {
         if (data.logoUrl) setCurrentLogo(data.logoUrl);
+        if (data.siteContact) {
+          setContact((prev) => ({
+            ...prev,
+            companyName: data.siteContact.companyName || prev.companyName,
+            callingNumber: data.siteContact.callingNumber || prev.callingNumber,
+            email: data.siteContact.email || prev.email,
+            address: data.siteContact.address || prev.address,
+          }));
+        }
       })
-      .catch((err) => console.log("Footer logo sync notice:", err));
+      .catch(() => {});
   }, []);
 
   return (
-    <footer className="bg-white text-slate-500 text-xs border-t border-slate-200 mt-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
-          <div className="col-span-2 md:col-span-1 space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-full overflow-hidden border border-emerald-200 shadow-sm shrink-0">
-                <Image
-                  src={currentLogo}
-                  alt="Karim Path Lab Official Logo"
-                  width={48}
-                  height={48}
-                  className="w-full h-full object-cover rounded-full"
-                  unoptimized
-                />
-              </div>
-              <div>
-                <h5 className="font-display font-bold text-slate-900 text-base leading-tight">
-                  KARIM <span className="text-gradient">PATH LAB</span>
-                </h5>
-                <p className="text-[10px] font-mono text-emerald-700 font-bold uppercase">
-                  ESTD 2020 · Patna
-                </p>
-              </div>
+    <footer className="bg-white border-t border-border mt-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          {/* Brand */}
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full overflow-hidden border border-border shrink-0">
+              <Image
+                src={currentLogo}
+                alt="Karim Path Lab"
+                width={40}
+                height={40}
+                className="w-full h-full object-cover"
+                unoptimized
+              />
             </div>
-            <p className="text-slate-500 text-xs leading-relaxed font-medium">
-              Doorstep diagnostic sample collection in Patna, Bihar. NABL accuracy standards.
-            </p>
+            <div>
+              <p className="font-display font-bold text-sm text-foreground">
+                {contact.companyName}
+              </p>
+              <p className="text-xs text-muted-foreground">{contact.address}</p>
+            </div>
           </div>
 
-          <div>
-            <p className="font-mono text-slate-900 text-[11px] font-bold uppercase tracking-wider mb-3">
-              Quick Navigation
-            </p>
-            <ul className="space-y-2 font-medium">
-              <li>
-                <a href="#tests" className="hover:text-emerald-700 transition-colors">
-                  Lab Tests
-                </a>
-              </li>
-              <li>
-                <a href="#network" className="hover:text-emerald-700 transition-colors">
-                  Hospitals &amp; Labs Network
-                </a>
-              </li>
-              <li>
-                <button
-                  onClick={() => onOpenBooking()}
-                  className="hover:text-emerald-700 transition-colors text-left cursor-pointer"
-                >
-                  Book Home Collection
-                </button>
-              </li>
-              <li>
-                <a href="/admin" className="text-slate-400 hover:text-emerald-700 transition-colors text-[11px]">
-                  🔒 Admin Portal
-                </a>
-              </li>
-              <li>
-                <a href="#phlebotomist" className="hover:text-emerald-700 transition-colors">
-                  Lab Phlebotomist
-                </a>
-              </li>
-              <li>
-                <a href="#reviews" className="hover:text-emerald-700 transition-colors">
-                  Patient Reviews
-                </a>
-              </li>
-              <li>
-                <a href="#contact" className="hover:text-emerald-700 transition-colors">
-                  Contact Address
-                </a>
-              </li>
-            </ul>
-          </div>
+          {/* Concise Links */}
+          <nav className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-muted-foreground">
+            <a href="#tests" className="hover:text-foreground transition-colors">
+              Tests
+            </a>
+            <a href="#network" className="hover:text-foreground transition-colors">
+              Network
+            </a>
+            <button
+              onClick={() => onOpenBooking()}
+              className="hover:text-foreground transition-colors cursor-pointer"
+            >
+              Book Visit
+            </button>
+            <a href="#reviews" className="hover:text-foreground transition-colors">
+              Reviews
+            </a>
+            <a href="#contact" className="hover:text-foreground transition-colors">
+              Contact
+            </a>
+            <a href="/admin" className="hover:text-foreground transition-colors">
+              Admin
+            </a>
+          </nav>
 
-          <div>
-            <p className="font-mono text-slate-900 text-[11px] font-bold uppercase tracking-wider mb-3">
-              Available Tests
-            </p>
-            <ul className="space-y-2 font-medium">
-              <li>
-                <button
-                  onClick={() => onOpenBooking("Complete Blood Count (CBC)")}
-                  className="hover:text-emerald-700 transition-colors text-left cursor-pointer"
-                >
-                  CBC Blood Count
-                </button>
-              </li>
-              <li>
-                <button
-                  onClick={() => onOpenBooking("Thyroid Profile (T3 T4 TSH)")}
-                  className="hover:text-emerald-700 transition-colors text-left cursor-pointer"
-                >
-                  Thyroid Profile
-                </button>
-              </li>
-              <li>
-                <button
-                  onClick={() => onOpenBooking("Dengue & Fever Panel")}
-                  className="hover:text-emerald-700 transition-colors text-left cursor-pointer"
-                >
-                  Dengue &amp; Fever
-                </button>
-              </li>
-              <li>
-                <button
-                  onClick={() => onOpenBooking("Complete Health Checkup")}
-                  className="hover:text-emerald-700 transition-colors text-left cursor-pointer"
-                >
-                  Full Body Checkup
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <p className="font-mono text-slate-900 text-[11px] font-bold uppercase tracking-wider mb-3">
-              Direct Contact
-            </p>
-            <p className="text-slate-900 font-bold">{LAB_CONTACT.phone}</p>
-            <p className="text-slate-600 mt-1 font-medium">{LAB_CONTACT.email}</p>
-            <p className="text-slate-500 mt-2 font-medium">Jethuli, Patna - 803201, Bihar</p>
+          {/* Contact */}
+          <div className="text-xs text-muted-foreground md:text-right space-y-0.5">
+            <p className="font-semibold text-foreground">{contact.callingNumber}</p>
+            <p>{contact.email}</p>
           </div>
         </div>
 
-        {/* ECG Animated Line */}
-        <div className="relative h-6 my-6 overflow-hidden">
-          <svg width="100%" height="24" viewBox="0 0 500 24" preserveAspectRatio="none">
-            <path
-              className="pulse-line"
-              d="M0,12 L180,12 L192,2 L204,22 L216,12 L380,12 L392,4 L404,20 L416,12 L500,12"
-            />
-          </svg>
-        </div>
+        <Separator className="my-6" />
 
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] pt-4 border-t border-slate-100 text-slate-400">
-          <p className="italic font-display text-slate-700 font-bold">
-            &ldquo;Your Health, Our Priority – Delivered to Your Doorstep&rdquo;
-          </p>
-          <p className="font-mono font-bold">© KARIM PATH LAB · PATNA, BIHAR</p>
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted-foreground">
+          <p>© {new Date().getFullYear()} Karim Path Lab</p>
+          <p>Patna, Bihar</p>
         </div>
       </div>
     </footer>

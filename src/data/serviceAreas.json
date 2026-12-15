@@ -1,0 +1,22 @@
+{
+  "country": "India",
+  "states": [
+    {
+      "name": "Bihar",
+      "cities": [
+        {
+          "name": "Patna",
+          "areas": [
+            "Jethuli (803201)",
+            "Kankarbagh",
+            "Boring Road",
+            "Rajendra Nagar",
+            "Patna City",
+            "Danapur",
+            "Phulwari Sharif"
+          ]
+        }
+      ]
+    }
+  ]
+}

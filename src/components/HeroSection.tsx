@@ -1,222 +1,244 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
-import { motion } from "motion/react";
-import { CheckCircle2, Clock, BadgePercent, ArrowRight, MessageCircle, PlusCircle } from "lucide-react";
-import { LAB_CONTACT } from "@/data/testsData";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  BadgePercent,
+  ShieldCheck,
+  TestTube2,
+  FlaskConical,
+  MessageCircle,
+  Search,
+} from "lucide-react";
+import { LAB_CONTACT, TEST_PACKAGES } from "@/data/testsData";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 
-interface HeroSectionProps {
-  onOpenBooking: () => void;
+interface HeroHighlight {
+  id: string;
+  title: string;
+  subtitle: string;
+  icon: string;
 }
 
+interface HeroSectionProps {
+  onOpenBooking: (testName?: string) => void;
+}
+
+const DEFAULT_HIGHLIGHTS: HeroHighlight[] = [
+  { id: "hl-1", title: "Zero Home Fee", subtitle: "Free collection", icon: "CheckCircle2" },
+  { id: "hl-2", title: "Fast Reports", subtitle: "6 to 12 Hours", icon: "Clock" },
+  { id: "hl-3", title: "FLAT 20% OFF", subtitle: "All packages", icon: "BadgePercent" },
+];
+
 export default function HeroSection({ onOpenBooking }: HeroSectionProps) {
-  const [logoUrl, setLogoUrl] = useState<string>("/images/karim-logo.png");
+  const [highlights, setHighlights] = useState<HeroHighlight[]>(DEFAULT_HIGHLIGHTS);
+  const [services, setServices] = useState<any[]>(TEST_PACKAGES);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     fetch("/api/admin/data")
       .then((res) => res.json())
       .then((data) => {
-        if (data.logoUrl) setLogoUrl(data.logoUrl);
+        if (Array.isArray(data.heroHighlights)) {
+          setHighlights(data.heroHighlights);
+        }
+        if (Array.isArray(data.services) && data.services.length > 0) {
+          setServices(data.services);
+        }
       })
-      .catch((err) => console.log("Hero logo sync notice:", err));
+      .catch(() => {});
   }, []);
+
+  const filteredTests = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return services.slice(0, 5);
+    return services
+      .filter(
+        (t) =>
+          (t.name || "").toLowerCase().includes(q) ||
+          (t.description || "").toLowerCase().includes(q)
+      )
+      .slice(0, 5);
+  }, [services, searchQuery]);
+
+  const renderIcon = (iconName: string) => {
+    switch (iconName) {
+      case "Clock":
+        return <Clock className="w-4 h-4 text-primary" />;
+      case "BadgePercent":
+        return <BadgePercent className="w-4 h-4 text-primary" />;
+      case "ShieldCheck":
+        return <ShieldCheck className="w-4 h-4 text-primary" />;
+      case "TestTube2":
+        return <TestTube2 className="w-4 h-4 text-primary" />;
+      case "FlaskConical":
+        return <FlaskConical className="w-4 h-4 text-primary" />;
+      default:
+        return <CheckCircle2 className="w-4 h-4 text-primary" />;
+    }
+  };
+
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 md:pt-14 pb-12 md:pb-18">
-      <div className="grid lg:grid-cols-12 gap-10 items-center">
-        {/* Left Hero Content */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="lg:col-span-7 space-y-6"
-        >
-          <h2 className="font-display font-extrabold text-3xl sm:text-5xl lg:text-6xl text-slate-900 leading-[1.12] tracking-tight">
-            NABL-Standard Testing,
-            <br />
-            <span className="text-gradient">Right at Your Home.</span>
-          </h2>
+    <section className="bg-white border-b border-border/50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10">
+        {/* Top Split: Left (Headline + Image) | Right (Search Panel) */}
+        <div className="grid lg:grid-cols-12 gap-8 items-stretch">
+          {/* Left Side */}
+          <div className="lg:col-span-7 flex flex-col justify-between space-y-5">
+            <h1 className="font-display font-extrabold text-3xl sm:text-5xl text-foreground leading-[1.12] tracking-tight">
+              Accurate <span className="text-primary">Blood Tests</span> &amp;
+              <br />
+              Pathology Lab Checkups
+            </h1>
 
-          <p className="text-slate-600 text-base sm:text-lg leading-relaxed max-w-xl font-medium">
-            Zero lab queues. Certified phlebotomist Saba Hussain arrives at your home in Patna with 100% sterile vacuum
-            tubes and sends verified PDF reports directly to your WhatsApp.
-          </p>
+            <p className="text-muted-foreground text-sm sm:text-base leading-relaxed max-w-xl">
+              Sterile blood sample collection at our lab or right at your home.
+              Verified PDF reports delivered on WhatsApp in 6–12 hours.
+            </p>
 
-          {/* Trust Badges */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
-            <div className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-white border border-slate-200 shadow-sm">
-              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-slate-900">Zero Home Fee</p>
-                <p className="text-[10px] text-slate-500 font-semibold">Free collection</p>
-              </div>
+            {/* CTAs */}
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Button size="lg" onClick={() => onOpenBooking()} className="gap-2 font-display shadow-sm">
+                <span>Book Blood Test</span>
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+
+              <Button variant="outline" size="lg" asChild className="gap-2 font-display bg-white">
+                <a
+                  href={`https://wa.me/${LAB_CONTACT.phoneRaw}?text=${encodeURIComponent(
+                    "Hi Saba, I want to book a blood test / lab checkup."
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <MessageCircle className="w-4 h-4 text-primary" />
+                  <span>WhatsApp Lab</span>
+                </a>
+              </Button>
             </div>
 
-            <div className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-white border border-slate-200 shadow-sm">
-              <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
-                <Clock className="w-4 h-4 text-teal-600" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-slate-900">Fast Reports</p>
-                <p className="text-[10px] text-slate-500 font-semibold">In 6 to 12 Hours</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-white border border-slate-200 shadow-sm col-span-2 sm:col-span-1">
-              <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                <BadgePercent className="w-4 h-4 text-rose-600" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-slate-900">FLAT 20% OFF</p>
-                <p className="text-[10px] text-slate-500 font-semibold">All packages</p>
+            {/* Clean Lab Checkup Image */}
+            <div className="pt-2">
+              <div className="relative h-56 sm:h-64 rounded-2xl overflow-hidden border border-border bg-white shadow-lift">
+                <Image
+                  src="/images/lab-checkup-hero.jpg"
+                  alt="Patient Blood Sample Checkup at Modern Pathology Lab"
+                  fill
+                  className="object-cover"
+                  priority
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/10 to-transparent" />
+                <div className="absolute bottom-3.5 left-4 right-4 text-white flex items-end justify-between gap-2">
+                  <div>
+                    <p className="font-display font-bold text-sm sm:text-base">
+                      Modern Diagnostic Lab &amp; Gentle Checkup
+                    </p>
+                    <p className="text-[11px] sm:text-xs text-slate-200">
+                      Sterile single-use collection &amp; automated pathology analyzers
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* CTAs */}
-          <div className="flex flex-wrap items-center gap-4 pt-3">
-            <button
-              onClick={onOpenBooking}
-              className="btn-primary text-white font-display font-bold text-sm rounded-xl px-7 py-4 flex items-center gap-2.5 shadow-lg cursor-pointer"
-            >
-              <span>Book Visit &amp; Generate Card</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-            <a
-              href={`https://wa.me/${LAB_CONTACT.phoneRaw}?text=${encodeURIComponent(
-                "Hi Saba, I would like to inquire about lab tests and home sample collection."
-              )}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-secondary font-display font-semibold text-sm rounded-xl px-6 py-4 flex items-center gap-2 cursor-pointer"
-            >
-              <MessageCircle className="w-5 h-5 text-emerald-600" />
-              <span>WhatsApp Inquiry</span>
-            </a>
-          </div>
-        </motion.div>
+          {/* Right Side: Search Panel */}
+          <Card className="lg:col-span-5 bg-white shadow-lift flex flex-col">
+            <CardHeader className="pb-3">
+              <CardTitle className="font-display text-lg flex items-center justify-between">
+                <span>Search Blood Tests</span>
+                <Badge variant="outline" className="text-primary border-primary/30 bg-emerald-50/50 font-mono text-[10px]">
+                  20% OFF
+                </Badge>
+              </CardTitle>
+            </CardHeader>
 
-        {/* Right Visual Showcase */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="lg:col-span-5 relative"
-        >
-          <div className="absolute -inset-4 bg-gradient-to-r from-emerald-200 to-teal-200 rounded-3xl opacity-50 blur-xl -z-10"></div>
+            <CardContent className="flex-1 flex flex-col justify-between space-y-4">
+              <div className="space-y-4">
+                <div className="relative">
+                  <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search CBC, Thyroid, LFT, Dengue..."
+                    className="pl-9 bg-white"
+                  />
+                </div>
 
-          <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xl relative overflow-hidden space-y-4">
-            {/* Real Lab Room Image Header */}
-            <div className="relative h-44 rounded-2xl overflow-hidden border border-slate-200 shadow-inner group">
-              <Image
-                src="/images/lab-room.jpg"
-                alt="Karim Path Lab Diagnostic Pathology Patna"
-                fill
-                className="object-cover group-hover:scale-105 transition-transform duration-500"
-                priority
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent"></div>
+                <Separator />
 
-              <div className="absolute top-3 left-3 right-3 flex items-center justify-between z-10">
-                <span className="px-2.5 py-1 rounded-full bg-emerald-600/90 text-white text-[10px] font-mono font-bold backdrop-blur-sm border border-emerald-400/40">
-                  ● NABL-Grade Central Lab · Patna
-                </span>
-                <span className="px-2 py-0.5 rounded bg-black/40 text-emerald-300 text-[10px] font-mono font-bold backdrop-blur-sm">
-                  100% Verified
-                </span>
+                <div className="space-y-2.5">
+                  {filteredTests.length === 0 ? (
+                    <p className="text-xs text-muted-foreground text-center py-6">
+                      No matching test found. Try &ldquo;CBC&rdquo; or &ldquo;Thyroid&rdquo;.
+                    </p>
+                  ) : (
+                    filteredTests.map((test) => (
+                      <div
+                        key={test.id}
+                        className="flex items-center justify-between gap-3 p-3 rounded-xl border border-border hover:border-primary/40 transition-colors bg-white"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-foreground truncate">{test.name}</p>
+                          <p className="text-[11px] text-muted-foreground truncate">
+                            Blood Sample · 6–12 Hrs Report
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <div className="text-right">
+                            <p className="text-xs font-bold text-foreground">₹{test.price}</p>
+                            <p className="text-[10px] text-muted-foreground line-through">
+                              ₹{test.originalPrice}
+                            </p>
+                          </div>
+                          <Button size="sm" variant="outline" onClick={() => onOpenBooking(test.name)} className="h-8 px-3 text-xs">
+                            Book
+                          </Button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
               </div>
 
-              <div className="absolute bottom-3 left-3.5 right-3.5 text-white z-10">
-                <p className="font-display font-bold text-sm leading-tight text-white drop-shadow">
-                  State-of-the-Art Diagnostics
-                </p>
-                <p className="text-[11px] text-emerald-200 font-medium drop-shadow">
-                  Automated Biochemistry &amp; Pathology Analyzers
-                </p>
-              </div>
-            </div>
+              <Button variant="ghost" size="sm" asChild className="w-full text-xs text-primary">
+                <a href="#tests">
+                  View all tests &amp; packages
+                  <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+                </a>
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
 
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <div>
-                <p className="text-[10px] font-mono text-emerald-700 font-bold tracking-widest uppercase">
-                  INSTANT DIGITAL PASS
-                </p>
-                <h3 className="font-display font-bold text-sm text-slate-900">
-                  Official Diagnostic Card
-                </h3>
-              </div>
-              <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-mono font-bold border border-emerald-200">
-                ● 20% OFF Applied
-              </span>
-            </div>
-
-            {/* Sample Card Graphic */}
-            <div className="bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/90 rounded-2xl p-4 border border-emerald-200/90 space-y-3 shadow-sm">
-              <div className="flex justify-between items-start">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-full overflow-hidden border border-emerald-300 shadow-sm shrink-0">
-                    <Image
-                      src={logoUrl || "/images/karim-logo.png"}
-                      alt="Karim Path Lab"
-                      width={32}
-                      height={32}
-                      className="w-full h-full object-cover rounded-full"
-                      unoptimized
-                    />
+        {/* Bottom Row: Main Points Line by Line in Cards */}
+        {highlights.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {highlights.map((hl) => (
+              <Card key={hl.id} className="bg-white shadow-none">
+                <CardContent className="p-4 flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0">
+                    {renderIcon(hl.icon)}
                   </div>
                   <div>
-                    <p className="font-display font-extrabold text-sm text-emerald-950 tracking-tight leading-none">
-                      KARIM PATH LAB
-                    </p>
-                    <p className="text-[9px] font-mono text-emerald-700 font-bold tracking-wider mt-0.5">
-                      PATNA DIAGNOSTIC PASS
-                    </p>
+                    <p className="text-sm font-semibold text-foreground leading-tight">{hl.title}</p>
+                    {hl.subtitle && (
+                      <p className="text-xs text-muted-foreground mt-0.5">{hl.subtitle}</p>
+                    )}
                   </div>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="bg-emerald-100/80 text-emerald-800 text-[9px] font-mono font-bold px-2 py-0.5 rounded border border-emerald-200">
-                    📅 TODAY
-                  </span>
-                  <span className="bg-rose-500 text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded shadow-sm">
-                    20% OFF
-                  </span>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-xl p-3 border border-slate-200/80 shadow-sm flex items-center justify-between">
-                <div>
-                  <p className="text-[9px] text-emerald-700 font-mono font-bold">PATIENT NAME</p>
-                  <p className="text-xs font-extrabold text-slate-900">Ritik Verma</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-[9px] text-emerald-700 font-mono font-bold">REF CODE</p>
-                  <p className="text-xs font-mono font-extrabold text-emerald-800">#KPL-2026-892</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-[11px] bg-emerald-50/50 p-2.5 rounded-xl border border-emerald-100">
-                <div>
-                  <span className="text-slate-500 font-semibold">Test:</span>{" "}
-                  <span className="font-bold text-slate-900">Full Body Checkup</span>
-                </div>
-                <div>
-                  <span className="text-slate-500 font-semibold">Slot:</span>{" "}
-                  <span className="font-bold text-slate-900">Morning (6-9 AM)</span>
-                </div>
-              </div>
-            </div>
-
-            <button
-              onClick={onOpenBooking}
-              className="w-full btn-primary text-white rounded-xl py-3 text-xs font-display font-bold flex items-center justify-center gap-2 shadow cursor-pointer"
-            >
-              <PlusCircle className="w-4 h-4" />
-              <span>Click Here to Generate Booking Card</span>
-            </button>
+                </CardContent>
+              </Card>
+            ))}
           </div>
-        </motion.div>
+        )}
       </div>
     </section>
   );

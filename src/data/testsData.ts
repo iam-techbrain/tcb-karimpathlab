@@ -115,6 +115,15 @@ export const INITIAL_REVIEWS: ReviewItem[] = [
     date: "2 weeks ago",
     verified: true,
   },
+  {
+    id: "rev-4",
+    name: "Priya Kumari",
+    location: "Danapur, Patna",
+    rating: 5,
+    comment: "Very clean and hygienic blood collection. Received my Thyroid and CBC PDF reports directly on WhatsApp the same evening.",
+    date: "3 weeks ago",
+    verified: true,
+  },
 ];
 
 export function getPriceForTest(testName: string): { price: number; original: number } {

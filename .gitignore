@@ -14,6 +14,10 @@ node_modules/
 # Turbopack cache
 .turbo/
 
+# Cloudflare / OpenNext
+.wrangler/
+.open-next/
+
 # OS & Editor
 .DS_Store
 *.pem

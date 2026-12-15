@@ -2,110 +2,45 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-}
-
-body {
-  background-color: #f8fafc;
-  color: #0f172a;
-  font-family: var(--font-sans);
-  overflow-x: hidden;
-}
-
-/* Clean Light Medical Ambient Background */
-.ambient-bg {
-  background:
-    radial-gradient(circle at 10% 10%, rgba(5, 150, 105, 0.08) 0%, transparent 45%),
-    radial-gradient(circle at 90% 20%, rgba(13, 148, 136, 0.08) 0%, transparent 40%),
-    radial-gradient(circle at 50% 75%, rgba(16, 185, 129, 0.06) 0%, transparent 50%),
-    #f8fafc;
-}
-
-/* Soft Text Gradients (Doctor Green / Clinical Teal) */
-.text-gradient {
-  background: linear-gradient(135deg, #047857 0%, #059669 50%, #0d9488 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-/* Light Glass Cards */
-.glass-panel {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(226, 232, 240, 0.9);
-}
-
-.glass-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.glass-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 16px 32px -8px rgba(5, 150, 105, 0.15);
-  border-color: #a7f3d0;
-}
-
-/* Doctor Green Buttons */
-.btn-primary {
-  background: linear-gradient(135deg, #059669 0%, #047857 60%, #065f46 100%);
-  box-shadow: 0 6px 20px -4px rgba(5, 150, 105, 0.38);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.btn-primary:hover {
-  box-shadow: 0 12px 26px -4px rgba(5, 150, 105, 0.5);
-  transform: translateY(-1px);
-}
-
-.btn-primary:active {
-  transform: scale(0.98);
-}
-
-.btn-secondary {
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  color: #0f172a;
-  transition: all 0.2s ease;
-}
-
-.btn-secondary:hover {
-  background: #f0fdf4;
-  border-color: #059669;
-  color: #047857;
-}
-
-/* Pulse ECG SVG Animation */
-.pulse-line {
-  stroke: #059669;
-  stroke-width: 2.2;
-  fill: none;
-  stroke-dasharray: 500;
-  stroke-dashoffset: 500;
-  animation: draw-pulse 3.2s linear infinite;
-}
-
-@keyframes draw-pulse {
-  0% {
-    stroke-dashoffset: 500;
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 158 76% 24%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 156 50% 96%;
+    --accent-foreground: 158 76% 20%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 158 76% 24%;
+    --radius: 0.75rem;
   }
-  60% {
-    stroke-dashoffset: 0;
+}
+
+@layer base {
+  * {
+    @apply border-border;
   }
-  100% {
-    stroke-dashoffset: -500;
+  body {
+    @apply bg-background text-foreground antialiased;
+    overflow-x: hidden;
   }
 }
 
 @keyframes pulse-ring {
   0% {
     transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45);
   }
   70% {
     transform: scale(1);
@@ -119,38 +54,4 @@ body {
 
 .live-dot {
   animation: pulse-ring 2s infinite;
-}
-
-/* Custom inputs */
-input,
-select,
-textarea {
-  transition: all 0.2s ease;
-}
-
-input:focus,
-select:focus,
-textarea:focus {
-  outline: none;
-  border-color: #059669 !important;
-  box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.14) !important;
-  background-color: #ffffff !important;
-}
-
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 7px;
-}
-
-::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
 }

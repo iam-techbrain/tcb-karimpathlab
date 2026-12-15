@@ -1,12 +1,64 @@
 import { NextResponse } from "next/server";
 import { INITIAL_REVIEWS } from "@/data/testsData";
-import { ReviewItem } from "@/types/booking";
+import { dbGetReviews, dbInsertReview } from "@/lib/db";
+import { supabase } from "@/lib/supabase";
 
-// In-memory reviews store
-let reviewsStore: ReviewItem[] = [...INITIAL_REVIEWS];
+export const runtime = "nodejs";
 
 export async function GET() {
-  return NextResponse.json({ success: true, reviews: reviewsStore });
+  try {
+    // 1. Try Supabase first
+    const { data, error } = await supabase
+      .from("reviews")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (!error && data && data.length > 0) {
+      return NextResponse.json({
+        success: true,
+        source: "supabase",
+        reviews: data.map((r: any) => ({
+          id: r.id,
+          name: r.name,
+          location: r.location,
+          rating: Number(r.rating),
+          comment: r.comment,
+          verified: Boolean(r.verified),
+          date: r.date || "Just now",
+        })),
+      });
+    }
+  } catch {
+    // fallback to SQLite below
+  }
+
+  try {
+    // 2. SQLite fallback (seed initial reviews if fewer than 4)
+    let localReviews = dbGetReviews();
+    if (localReviews.length === 0) {
+      for (const rev of [...INITIAL_REVIEWS].reverse()) {
+        dbInsertReview(rev);
+      }
+      localReviews = dbGetReviews();
+    } else if (!localReviews.some((r) => r.id === "rev-4")) {
+      const fourth = INITIAL_REVIEWS.find((r) => r.id === "rev-4");
+      if (fourth) {
+        dbInsertReview(fourth);
+        localReviews = dbGetReviews();
+      }
+    }
+    return NextResponse.json({
+      success: true,
+      source: "sqlite",
+      reviews: localReviews,
+    });
+  } catch {
+    return NextResponse.json({
+      success: true,
+      source: "static",
+      reviews: INITIAL_REVIEWS,
+    });
+  }
 }
 
 export async function POST(request: Request) {
@@ -22,18 +74,36 @@ export async function POST(request: Request) {
     }
 
     const numRating = Math.max(1, Math.min(5, parseInt(rating, 10) || 5));
-
-    const newRev: ReviewItem = {
-      id: `rev-${Date.now()}`,
-      name,
-      location: location || "Patna, Bihar",
+    const id = `rev-${Date.now()}`;
+    const newRev = {
+      id,
+      name: String(name).trim(),
+      location: String(location || "Verified Patient").trim(),
       rating: numRating,
-      comment,
+      comment: String(comment).trim(),
       verified: true,
       date: "Just now",
     };
 
-    reviewsStore = [newRev, ...reviewsStore];
+    // Save to SQLite
+    try {
+      dbInsertReview(newRev);
+    } catch {}
+
+    // Save to Supabase
+    try {
+      await supabase.from("reviews").insert([
+        {
+          id: newRev.id,
+          name: newRev.name,
+          location: newRev.location,
+          rating: newRev.rating,
+          comment: newRev.comment,
+          verified: newRev.verified,
+          date: newRev.date,
+        },
+      ]);
+    } catch {}
 
     return NextResponse.json({
       success: true,
