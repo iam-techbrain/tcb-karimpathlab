@@ -28,7 +28,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://karimpathlab.com"),
+  metadataBase: new URL("https://karimpathlab.thecodebrains.com"),
   title: "Karim Path Lab — Doorstep Diagnostic Testing & Sample Collection in Patna",
   description:
     "Doorstep diagnostic sample collection in Patna, Bihar by Karim Path Lab. NABL-grade CBC, Thyroid, Dengue, Lipid & Full Health Checkups at home with 20% OFF.",
@@ -49,16 +49,16 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    url: "https://karimpathlab.com/",
+    url: "https://karimpathlab.thecodebrains.com/",
     title: "Karim Path Lab — Doorstep Diagnostic Testing & Sample Collection in Patna",
     description:
       "Certified Doorstep Diagnostic Sample Collection in Patna with FLAT 20% OFF by Karim Path Lab. NABL-grade testing, zero home collection fee, and fast 6-12 hr WhatsApp PDF reports.",
     images: [
       {
-        url: "/images/og-preview.png",
+        url: "https://karimpathlab.thecodebrains.com/images/og-preview.jpg",
         width: 1200,
         height: 630,
-        alt: "Karim Path Lab Patna Diagnostic Pathology Doorstep Testing Card",
+        alt: "Karim Path Lab — Doorstep Diagnostic Testing & Sample Collection",
       },
     ],
     siteName: "Karim Path Lab Patna",
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
     title: "Karim Path Lab — Doorstep Diagnostic Testing & Sample Collection in Patna",
     description:
       "Certified Doorstep Diagnostic Sample Collection in Patna with FLAT 20% OFF by Karim Path Lab. NABL-grade testing, zero home collection fee, and fast WhatsApp PDF reports.",
-    images: ["/images/og-preview.png"],
+    images: ["https://karimpathlab.thecodebrains.com/images/og-preview.jpg"],
   },
 };
 
@@ -82,7 +82,7 @@ export default function RootLayout({
     "@context": "https://schema.org",
     "@type": "MedicalBusiness",
     name: "Karim Path Lab Diagnostic Pathology",
-    image: "/images/og-preview.png",
+    image: "/images/og-preview.jpg",
     telephone: "+917277269501",
     address: {
       "@type": "PostalAddress",
@@ -90,7 +90,7 @@ export default function RootLayout({
       addressRegion: "Bihar",
       addressCountry: "IN",
     },
-    url: "https://karimpathlab.com/",
+    url: "https://karimpathlab.thecodebrains.com/",
     priceRange: "₹₹",
     description:
       "Karim Path Lab - NABL-Standard Doorstep Diagnostic Testing & Sample Collection in Patna with fast WhatsApp PDF reports.",
