@@ -3,11 +3,8 @@
 import React, { useState, useEffect } from "react";
 import { Phone, Mail, AlertCircle, MessageCircle } from "lucide-react";
 import { LAB_CONTACT } from "@/data/testsData";
-import defaultServiceAreas from "@/data/serviceAreas.json";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import ServiceCoverageTree, { ServiceAreaTree } from "@/components/ServiceCoverageTree";
 
 export default function ContactSection() {
   const [contact, setContact] = useState({
@@ -21,17 +18,12 @@ export default function ContactSection() {
       "Registered diagnostic service headquartered in Patna, Bihar. Providing doorstep sample pick-up across all major service areas.",
   });
 
-  const [areaTree, setAreaTree] = useState<ServiceAreaTree>(defaultServiceAreas);
-
   useEffect(() => {
     fetch("/api/admin/data")
       .then((res) => res.json())
       .then((data) => {
         if (data.siteContact) {
           setContact((prev) => ({ ...prev, ...data.siteContact }));
-        }
-        if (data.serviceAreas && Array.isArray(data.serviceAreas.states)) {
-          setAreaTree(data.serviceAreas);
         }
       })
       .catch(() => {});
@@ -42,8 +34,7 @@ export default function ContactSection() {
   return (
     <section id="contact" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 scroll-mt-20">
       <Card className="bg-white shadow-sm">
-        <CardContent className="p-6 sm:p-10 space-y-8">
-          {/* Top Row: Contact Info + Urgent Collection */}
+        <CardContent className="p-6 sm:p-10">
           <div className="grid lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-6 space-y-4">
               <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-foreground">
@@ -96,21 +87,6 @@ export default function ContactSection() {
                 </Button>
               </CardContent>
             </Card>
-          </div>
-
-          <Separator />
-
-          {/* Full-Width Visual Service Coverage Tree */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <p className="font-mono text-xs text-primary uppercase font-semibold tracking-wider">
-                Service Coverage Tree
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {areaTree.country} → {areaTree.states.map((s) => s.name).join(", ")}
-              </p>
-            </div>
-            <ServiceCoverageTree areaTree={areaTree} />
           </div>
         </CardContent>
       </Card>

@@ -28,9 +28,24 @@ import {
   CalendarCheck,
   Menu,
   Check,
+  Award,
+  Bell,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  User,
 } from "lucide-react";
-import { TestPackage, ConnectedHospital, PartnerLab } from "@/types/booking";
-import { SUPABASE_SQL_SCHEMA } from "@/lib/schemaSql";
+import { TestPackage, ConnectedHospital, PartnerLab, SubscriptionPlan } from "@/types/booking";
+import { D1_SQL_SCHEMA } from "@/lib/schemaSql";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -73,6 +88,7 @@ import {
 type AdminNav =
   | "home"
   | "services"
+  | "subscriptions"
   | "offers"
   | "logo"
   | "hospitals"
@@ -86,19 +102,22 @@ export default function AdminDashboardPage() {
 
   const [activeNav, setActiveNav] = useState<AdminNav>("home");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   // Data states
   const [services, setServices] = useState<TestPackage[]>([]);
+  const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlan[]>([]);
   const [hospitals, setHospitals] = useState<ConnectedHospital[]>([]);
   const [labs, setLabs] = useState<PartnerLab[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
   const [dbInfo, setDbInfo] = useState<any>(null);
   const [showSqlModal, setShowSqlModal] = useState(false);
   const [copiedSql, setCopiedSql] = useState(false);
-  const [syncingSupabase, setSyncingSupabase] = useState(false);
+  const [seedingDb, setSeedingDb] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [bookingSearch, setBookingSearch] = useState("");
@@ -171,7 +190,7 @@ export default function AdminDashboardPage() {
 
   // Modal state
   const [modalMode, setModalMode] = useState<"add" | "edit" | null>(null);
-  const [modalType, setModalType] = useState<"service" | "hospital" | "lab">("service");
+  const [modalType, setModalType] = useState<"service" | "hospital" | "lab" | "subscription">("service");
   const [savingModal, setSavingModal] = useState(false);
 
   const [serviceForm, setServiceForm] = useState<Partial<TestPackage>>({
@@ -206,16 +225,32 @@ export default function AdminDashboardPage() {
     isFeatured: true,
   });
 
+  const [subscriptionForm, setSubscriptionForm] = useState<Partial<SubscriptionPlan>>({
+    name: "",
+    billingCycle: "Monthly",
+    price: 799,
+    originalPrice: 1000,
+    discountPercentage: 20,
+    description: "",
+    features: [],
+    badge: "SUBSCRIPTION",
+    featured: false,
+    active: true,
+  });
+  const [featuresInput, setFeaturesInput] = useState("");
+
   const showToast = (type: "success" | "error", text: string) => {
     setStatusMessage({ type, text });
     setTimeout(() => setStatusMessage(null), 4000);
   };
 
   const fetchData = async () => {
+    setRefreshing(true);
     try {
       const res = await fetch("/api/admin/data");
       const data = await res.json();
       if (data.services) setServices(data.services);
+      if (data.subscriptionPlans) setSubscriptionPlans(data.subscriptionPlans);
       if (data.hospitals) setHospitals(data.hospitals);
       if (data.labs) setLabs(data.labs);
       if (data.bookings) setBookings(data.bookings);
@@ -230,8 +265,17 @@ export default function AdminDashboardPage() {
       if (data.serviceAreas) setServiceAreasJson(JSON.stringify(data.serviceAreas, null, 2));
     } catch {
       showToast("error", "Failed to load live data from server");
+    } finally {
+      setRefreshing(false);
     }
   };
+
+  useEffect(() => {
+    document.documentElement.classList.add("admin-blue-theme");
+    return () => {
+      document.documentElement.classList.remove("admin-blue-theme");
+    };
+  }, []);
 
   useEffect(() => {
     const checkAuthAndFetch = async () => {
@@ -279,25 +323,25 @@ export default function AdminDashboardPage() {
     router.push("/admin/login");
   };
 
-  const handleSyncToSupabase = async () => {
-    setSyncingSupabase(true);
+  const handleSeedDatabase = async () => {
+    setSeedingDb(true);
     try {
       const res = await fetch("/api/admin/data", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "sync_to_supabase" }),
+        body: JSON.stringify({ action: "seed_database" }),
       });
       const data = await res.json();
       if (data.success) {
-        showToast("success", data.message || "Synced to Supabase!");
+        showToast("success", data.message || "Database seeded!");
         await fetchData();
       } else {
-        showToast("error", data.message || "Supabase sync requires SQL setup.");
+        showToast("error", data.message || "Database seed failed.");
       }
     } catch {
-      showToast("error", "Supabase sync failed");
+      showToast("error", "Database seed failed");
     } finally {
-      setSyncingSupabase(false);
+      setSeedingDb(false);
     }
   };
 
@@ -436,7 +480,7 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleDeleteItem = async (type: "service" | "hospital" | "lab" | "booking", id: string) => {
+  const handleDeleteItem = async (type: "service" | "hospital" | "lab" | "booking" | "subscription", id: string) => {
     try {
       const res = await fetch(`/api/admin/data?type=${type}&id=${id}`, { method: "DELETE" });
       if (res.ok) {
@@ -450,7 +494,7 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const openAddModal = (type: "service" | "hospital" | "lab") => {
+  const openAddModal = (type: "service" | "hospital" | "lab" | "subscription") => {
     setModalType(type);
     setModalMode("add");
     if (type === "service") {
@@ -465,6 +509,21 @@ export default function AdminDashboardPage() {
         icon: "Activity",
         featured: false,
       });
+    } else if (type === "subscription") {
+      setSubscriptionForm({
+        id: `sub-${Date.now()}`,
+        name: "",
+        billingCycle: "Monthly",
+        price: 799,
+        originalPrice: 1000,
+        discountPercentage: 20,
+        description: "",
+        features: [],
+        badge: "20% OFF",
+        featured: false,
+        active: true,
+      });
+      setFeaturesInput("Free Monthly Blood Sugar & CBC\nFree Doorstep Sample Collection\n20% Off Extra Lab Tests");
     } else if (type === "hospital") {
       setHospitalForm({
         id: `hosp-${Date.now()}`,
@@ -491,11 +550,14 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const openEditModal = (type: "service" | "hospital" | "lab", item: any) => {
+  const openEditModal = (type: "service" | "hospital" | "lab" | "subscription", item: any) => {
     setModalType(type);
     setModalMode("edit");
     if (type === "service") {
       setServiceForm(item);
+    } else if (type === "subscription") {
+      setSubscriptionForm(item);
+      setFeaturesInput((item.features || []).join("\n"));
     } else if (type === "hospital") {
       setHospitalForm(item);
       setSpecialitiesInput((item.specialities || []).join(", "));
@@ -510,7 +572,15 @@ export default function AdminDashboardPage() {
     try {
       let itemPayload: any = {};
       if (modalType === "service") itemPayload = serviceForm;
-      else if (modalType === "hospital") {
+      else if (modalType === "subscription") {
+        itemPayload = {
+          ...subscriptionForm,
+          features: featuresInput
+            .split(/\r?\n|,/)
+            .map((f) => f.trim())
+            .filter(Boolean),
+        };
+      } else if (modalType === "hospital") {
         itemPayload = {
           ...hospitalForm,
           specialities: specialitiesInput
@@ -545,6 +615,7 @@ export default function AdminDashboardPage() {
   const navItems: { id: AdminNav; label: string; icon: React.ReactNode; count?: number | string }[] = [
     { id: "home", label: "Overview", icon: <Home className="w-4 h-4" /> },
     { id: "services", label: "Lab Tests", icon: <Activity className="w-4 h-4" />, count: services.length },
+    { id: "subscriptions", label: "Subscriptions", icon: <Award className="w-4 h-4" />, count: subscriptionPlans.length },
     { id: "offers", label: "Offers & Highlights", icon: <Percent className="w-4 h-4" />, count: `${globalOffer.discountPercentage}%` },
     { id: "bookings", label: "Bookings", icon: <CalendarCheck className="w-4 h-4" />, count: bookings.length },
     { id: "hospitals", label: "Hospitals", icon: <Building2 className="w-4 h-4" />, count: hospitals.length },
@@ -578,19 +649,22 @@ export default function AdminDashboardPage() {
     );
   }
 
-  const SidebarContent = (
+  const renderSidebar = (collapsed: boolean) => (
     <div className="flex flex-col h-full bg-white">
-      <div className="h-16 px-4 flex items-center gap-2.5 border-b border-border shrink-0">
-        <div className="w-8 h-8 rounded-full overflow-hidden border border-border shrink-0">
-          <Image src={logoUrl} alt="Logo" width={32} height={32} className="w-full h-full object-cover" unoptimized />
-        </div>
-        <div className="min-w-0">
-          <p className="font-display font-bold text-sm text-foreground truncate">{siteContact.companyName}</p>
-          <p className="text-[11px] text-primary font-medium">Admin Portal</p>
-        </div>
+      <div className={`h-16 flex items-center border-b border-border shrink-0 ${collapsed ? "justify-center px-2" : "px-4 gap-2.5"}`}>
+        <Avatar className="h-8 w-8 shrink-0">
+          <AvatarImage src={logoUrl} alt={siteContact.companyName} />
+          <AvatarFallback>KP</AvatarFallback>
+        </Avatar>
+        {!collapsed && (
+          <div className="min-w-0 flex-1">
+            <p className="font-display font-bold text-sm text-foreground truncate">{siteContact.companyName}</p>
+            <p className="text-[11px] text-primary font-medium">Admin Portal</p>
+          </div>
+        )}
       </div>
 
-      <ScrollArea className="flex-1 px-3 py-4">
+      <ScrollArea className="flex-1 px-2.5 py-4">
         <nav className="space-y-1">
           {navItems.map((item) => {
             const active = activeNav === item.id;
@@ -598,19 +672,20 @@ export default function AdminDashboardPage() {
               <Button
                 key={item.id}
                 variant={active ? "default" : "ghost"}
+                title={collapsed ? item.label : undefined}
                 onClick={() => {
                   setActiveNav(item.id);
                   setMobileNavOpen(false);
                 }}
-                className={`w-full justify-between h-9 px-3 text-xs font-medium ${
-                  active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-                }`}
+                className={`w-full h-9 text-xs font-medium ${
+                  collapsed ? "justify-center px-0" : "justify-between px-3"
+                } ${active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
               >
                 <span className="flex items-center gap-2.5">
                   {item.icon}
-                  <span>{item.label}</span>
+                  {!collapsed && <span>{item.label}</span>}
                 </span>
-                {item.count !== undefined && (
+                {!collapsed && item.count !== undefined && (
                   <Badge
                     variant={active ? "secondary" : "outline"}
                     className={`text-[10px] px-1.5 py-0 font-mono ${
@@ -626,29 +701,42 @@ export default function AdminDashboardPage() {
         </nav>
       </ScrollArea>
 
-      <div className="p-3 border-t border-border space-y-2 shrink-0">
-        <Button variant="outline" size="sm" asChild className="w-full justify-start gap-2 text-xs">
+      <Separator />
+
+      <div className="p-2.5 space-y-1.5 shrink-0">
+        <Button
+          variant="outline"
+          size="sm"
+          asChild
+          title={collapsed ? "View Live Website" : undefined}
+          className={`w-full gap-2 text-xs ${collapsed ? "justify-center px-0" : "justify-start"}`}
+        >
           <Link href="/">
-            <ExternalLink className="w-3.5 h-3.5 text-primary" />
-            View Live Website
+            <ExternalLink className="w-3.5 h-3.5 text-primary shrink-0" />
+            {!collapsed && <span>View Live Website</span>}
           </Link>
         </Button>
         <Button
           variant="ghost"
           size="sm"
+          title={collapsed ? "Sign Out" : undefined}
           onClick={handleLogout}
-          className="w-full justify-start gap-2 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
+          className={`w-full gap-2 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 ${
+            collapsed ? "justify-center px-0" : "justify-start"
+          }`}
         >
-          <LogOut className="w-3.5 h-3.5" />
-          Sign Out
+          <LogOut className="w-3.5 h-3.5 shrink-0" />
+          {!collapsed && <span>Sign Out</span>}
         </Button>
       </div>
     </div>
   );
 
+  const pendingBookingsCount = bookings.filter((b) => b.status === "Confirmed" || b.status === "Pending Confirmation").length;
+
   return (
     <div
-      className="min-h-screen flex bg-white text-foreground"
+      className="h-screen flex bg-white text-foreground overflow-hidden"
       style={
         {
           "--primary": "221 83% 53%",
@@ -659,48 +747,172 @@ export default function AdminDashboardPage() {
         } as React.CSSProperties
       }
     >
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 border-r border-border shrink-0 h-screen sticky top-0">
-        {SidebarContent}
+      {/* Desktop Collapsible Sidebar */}
+      <aside
+        className={`hidden lg:flex lg:flex-col border-r border-border shrink-0 h-full transition-all duration-200 ${
+          sidebarCollapsed ? "w-16" : "w-64"
+        }`}
+      >
+        {renderSidebar(sidebarCollapsed)}
       </aside>
 
       {/* Main Column */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
-        {/* Header */}
-        <header className="h-16 border-b border-border bg-white px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
-          <div className="flex items-center gap-3">
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+        {/* Shadcn Header */}
+        <header className="h-16 border-b border-border bg-white px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 shrink-0 z-30 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
               <SheetTrigger asChild>
-                <Button variant="outline" size="icon" className="lg:hidden h-9 w-9">
+                <Button variant="outline" size="icon" className="lg:hidden h-9 w-9 shrink-0" aria-label="Open menu">
                   <Menu className="w-4 h-4" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="p-0 w-64 bg-white">
+              <SheetContent side="left" className="p-0 w-72 max-w-[85vw] bg-white">
                 <SheetHeader className="sr-only">
                   <SheetTitle>Admin Navigation</SheetTitle>
                 </SheetHeader>
-                {SidebarContent}
+                <div className="h-full pr-1">
+                  {renderSidebar(false)}
+                </div>
               </SheetContent>
             </Sheet>
-            <h1 className="font-display font-bold text-base sm:text-lg text-foreground">
+
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => setSidebarCollapsed((prev) => !prev)}
+              aria-label="Toggle sidebar"
+              className="hidden lg:inline-flex h-8 w-8 shrink-0"
+            >
+              {sidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            </Button>
+
+            <Separator orientation="vertical" className="hidden lg:block h-5" />
+
+            <h1 className="font-display font-bold text-sm sm:text-lg text-foreground truncate">
               {navItems.find((n) => n.id === activeNav)?.label || "Admin"}
             </h1>
+
+            <Badge variant="outline" className="hidden md:inline-flex text-primary border-primary/30 bg-blue-50/50 text-[11px] font-mono shrink-0">
+              {globalOffer.discountPercentage}% OFF
+            </Badge>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className="hidden sm:inline-flex text-primary border-primary/30 bg-blue-50/50 text-xs font-mono">
-              {globalOffer.discountPercentage}% OFF Active
-            </Badge>
-            <Button variant="outline" size="sm" onClick={fetchData} className="gap-1.5 text-xs">
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Refresh</span>
+          {/* Header Right: Refresh | Notification | Profile & Logout Dropdown */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={fetchData}
+              disabled={refreshing}
+              title="Refresh Data"
+              aria-label="Refresh Data"
+              className="h-9 w-9"
+            >
+              <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin text-primary" : ""}`} />
             </Button>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  title="Notifications"
+                  aria-label="Notifications"
+                  className="h-9 w-9 relative"
+                >
+                  <Bell className="w-4 h-4" />
+                  {pendingBookingsCount > 0 && (
+                    <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-primary text-[10px] font-bold text-white flex items-center justify-center">
+                      {pendingBookingsCount}
+                    </span>
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-[calc(100vw-2rem)] sm:w-72">
+                <DropdownMenuLabel className="flex items-center justify-between">
+                  <span>Notifications</span>
+                  <Badge variant="secondary" className="text-[10px] font-mono">
+                    {bookings.length} bookings
+                  </Badge>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {bookings.length === 0 ? (
+                  <div className="px-2.5 py-4 text-center text-xs text-muted-foreground">
+                    No recent notifications
+                  </div>
+                ) : (
+                  bookings.slice(0, 4).map((b) => (
+                    <DropdownMenuItem
+                      key={b.id}
+                      onClick={() => setActiveNav("bookings")}
+                      className="flex-col items-start gap-0.5 py-2"
+                    >
+                      <div className="flex items-center justify-between w-full">
+                        <span className="font-semibold text-xs text-foreground">{b.fullName}</span>
+                        <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                          {b.status}
+                        </Badge>
+                      </div>
+                      <span className="text-[11px] text-muted-foreground truncate w-full">
+                        {b.testType} · {b.refCode}
+                      </span>
+                    </DropdownMenuItem>
+                  ))
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={() => setActiveNav("bookings")}
+                  className="justify-center font-medium text-primary"
+                >
+                  View all bookings
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="h-9 gap-2 px-2 sm:px-2.5">
+                  <Avatar className="h-6 w-6">
+                    <AvatarImage src={logoUrl} alt="Admin" />
+                    <AvatarFallback>AD</AvatarFallback>
+                  </Avatar>
+                  <span className="hidden sm:inline text-xs font-medium">Admin</span>
+                  <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>
+                  <div className="flex flex-col space-y-0.5">
+                    <span className="text-xs font-semibold text-foreground">{siteContact.companyName}</span>
+                    <span className="text-[11px] font-normal text-muted-foreground">admin · {siteContact.email}</span>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setActiveNav("settings")}>
+                  <User className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span>Profile &amp; Settings</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => window.open("/", "_blank")}>
+                  <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span>View Live Website</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={handleLogout}
+                  className="text-destructive hover:bg-destructive/10 focus:bg-destructive/10"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Logout</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 
         {/* Body */}
-        <ScrollArea className="flex-1">
-          <main className="p-4 sm:p-6 max-w-6xl mx-auto space-y-6">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden">
+          <main className="p-3 sm:p-6 max-w-6xl mx-auto space-y-6 w-full min-w-0">
             {statusMessage && (
               <div
                 className={`p-3.5 rounded-lg border text-xs font-medium flex items-center gap-2 ${
@@ -754,6 +966,12 @@ export default function AdminDashboardPage() {
                       <p className="font-display font-bold text-2xl text-foreground mt-1">{bookings.length}</p>
                     </CardContent>
                   </Card>
+                  <Card className="bg-white shadow-card col-span-2 sm:col-span-1">
+                    <CardContent className="p-4">
+                      <p className="text-[11px] font-mono text-muted-foreground uppercase">Subscriptions</p>
+                      <p className="font-display font-bold text-2xl text-primary mt-1">{subscriptionPlans.length}</p>
+                    </CardContent>
+                  </Card>
                 </div>
 
                 {/* Database Sync Card */}
@@ -763,23 +981,23 @@ export default function AdminDashboardPage() {
                       <div className="flex items-center gap-2">
                         <Database className="w-4 h-4 text-primary" />
                         <h2 className="font-display font-bold text-base text-foreground">
-                          Database &amp; Cloud Sync
+                          Cloudflare D1 &amp; Auto-Seed
                         </h2>
                         <Badge variant="outline" className="text-[10px] font-mono text-primary border-primary/30">
-                          {dbInfo?.activeSource || "SQLite + Supabase"}
+                          {dbInfo?.activeSource || "Cloudflare D1 / SQLite"}
                         </Badge>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        Sync local SQLite tables with Supabase Cloud or copy the SQL schema.
+                        Auto-seeds on Cloudflare deploy, or trigger manual D1 seed &amp; view SQL schema.
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <Button variant="outline" size="sm" onClick={() => setShowSqlModal(true)} className="text-xs">
-                        View SQL Schema
+                        View D1 SQL Schema
                       </Button>
-                      <Button size="sm" onClick={handleSyncToSupabase} disabled={syncingSupabase} className="gap-1.5 text-xs">
-                        <RefreshCw className={`w-3.5 h-3.5 ${syncingSupabase ? "animate-spin" : ""}`} />
-                        <span>{syncingSupabase ? "Syncing..." : "Sync to Supabase"}</span>
+                      <Button size="sm" onClick={handleSeedDatabase} disabled={seedingDb} className="gap-1.5 text-xs">
+                        <RefreshCw className={`w-3.5 h-3.5 ${seedingDb ? "animate-spin" : ""}`} />
+                        <span>{seedingDb ? "Seeding..." : "Run Auto-Seed"}</span>
                       </Button>
                     </div>
                   </CardContent>
@@ -839,8 +1057,8 @@ export default function AdminDashboardPage() {
                     <CardTitle className="font-display text-lg">Lab Tests &amp; Packages</CardTitle>
                     <CardDescription className="text-xs">Manage tests, prices, and badges</CardDescription>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <div className="relative w-56">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+                    <div className="relative w-full sm:w-56">
                       <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
                       <Input
                         value={searchQuery}
@@ -1296,6 +1514,89 @@ export default function AdminDashboardPage() {
               </Card>
             )}
 
+            {/* TAB: SUBSCRIPTION PLANS */}
+            {activeNav === "subscriptions" && (
+              <Card className="bg-white shadow-card">
+                <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <CardTitle className="font-display text-lg">Health Subscription Plans</CardTitle>
+                    <CardDescription className="text-xs">
+                      Create and manage Monthly, Quarterly, or Yearly diagnostic subscription plans
+                    </CardDescription>
+                  </div>
+                  <Button size="sm" onClick={() => openAddModal("subscription")} className="gap-1.5 text-xs">
+                    <Plus className="w-3.5 h-3.5" />
+                    Create Subscription Plan
+                  </Button>
+                </CardHeader>
+                <CardContent>
+                  {subscriptionPlans.length === 0 ? (
+                    <div className="text-center py-10 text-xs text-muted-foreground">
+                      No subscription plans created yet. Click &ldquo;Create Subscription Plan&rdquo; to add one.
+                    </div>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Plan Name</TableHead>
+                          <TableHead>Cycle</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead className="text-right">MRP</TableHead>
+                          <TableHead className="text-right">Plan Price</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {subscriptionPlans.map((plan) => (
+                          <TableRow key={plan.id}>
+                            <TableCell>
+                              <div className="font-medium text-xs flex items-center gap-2">
+                                <span>{plan.name}</span>
+                                {plan.featured && (
+                                  <Badge className="text-[10px] px-1.5 py-0">Featured</Badge>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-muted-foreground line-clamp-1">{plan.description}</p>
+                            </TableCell>
+                            <TableCell className="text-xs font-mono">{plan.billingCycle}</TableCell>
+                            <TableCell>
+                              <Badge variant={plan.active !== false ? "default" : "secondary"} className="text-[10px]">
+                                {plan.active !== false ? "Active" : "Paused"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right text-xs text-muted-foreground line-through">
+                              ₹{plan.originalPrice}
+                            </TableCell>
+                            <TableCell className="text-right text-xs font-bold text-primary">
+                              ₹{plan.price}
+                            </TableCell>
+                            <TableCell className="text-right space-x-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => openEditModal("subscription", plan)}
+                                className="h-8 w-8"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleDeleteItem("subscription", plan.id)}
+                                className="h-8 w-8 text-destructive hover:text-destructive"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
             {/* TAB: SETTINGS */}
             {activeNav === "settings" && (
               <Card className="bg-white shadow-card">
@@ -1381,12 +1682,26 @@ export default function AdminDashboardPage() {
               </Card>
             )}
           </main>
-        </ScrollArea>
+        </div>
 
-        {/* Footer */}
-        <footer className="border-t border-border bg-white px-6 py-3 flex items-center justify-between text-xs text-muted-foreground">
-          <span>© {new Date().getFullYear()} {siteContact.companyName}</span>
-          <span>{dbInfo?.activeSource || "SQLite + Supabase"}</span>
+        {/* Shadcn Footer */}
+        <footer className="border-t border-border bg-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+          <div className="flex items-center gap-2">
+            <span className="font-medium text-foreground">© {new Date().getFullYear()} {siteContact.companyName}</span>
+            <Separator orientation="vertical" className="h-3.5" />
+            <span>Admin Portal</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className="text-[11px] font-mono">
+              {dbInfo?.activeSource || "SQLite Native"}
+            </Badge>
+            <Button variant="ghost" size="sm" asChild className="h-7 px-2 text-xs">
+              <Link href="/">
+                <ExternalLink className="w-3 h-3 mr-1" />
+                Live Site
+              </Link>
+            </Button>
+          </div>
         </footer>
       </div>
 
@@ -1396,7 +1711,13 @@ export default function AdminDashboardPage() {
           <DialogHeader>
             <DialogTitle className="font-display">
               {modalMode === "add" ? "Add" : "Edit"}{" "}
-              {modalType === "service" ? "Lab Test" : modalType === "hospital" ? "Hospital" : "Partner Lab"}
+              {modalType === "service"
+                ? "Lab Test"
+                : modalType === "subscription"
+                ? "Subscription Plan"
+                : modalType === "hospital"
+                ? "Hospital"
+                : "Partner Lab"}
             </DialogTitle>
             <DialogDescription className="text-xs">
               Changes sync immediately to the live database.
@@ -1441,6 +1762,132 @@ export default function AdminDashboardPage() {
                     value={serviceForm.description || ""}
                     onChange={(e) => setServiceForm({ ...serviceForm, description: e.target.value })}
                   />
+                </div>
+              </>
+            )}
+
+            {modalType === "subscription" && (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Plan Name</Label>
+                    <Input
+                      required
+                      placeholder="e.g. Family Health Shield"
+                      value={subscriptionForm.name || ""}
+                      onChange={(e) => setSubscriptionForm({ ...subscriptionForm, name: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Billing Cycle</Label>
+                    <Select
+                      value={subscriptionForm.billingCycle || "Monthly"}
+                      onValueChange={(val) => setSubscriptionForm({ ...subscriptionForm, billingCycle: val })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Monthly">Monthly</SelectItem>
+                        <SelectItem value="Quarterly">Quarterly (3 Months)</SelectItem>
+                        <SelectItem value="Half-Yearly">Half-Yearly (6 Months)</SelectItem>
+                        <SelectItem value="Yearly">Yearly (12 Months)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Original MRP (₹)</Label>
+                    <Input
+                      type="number"
+                      required
+                      value={subscriptionForm.originalPrice || 0}
+                      onChange={(e) => {
+                        const orig = Number(e.target.value);
+                        const disc = Number(subscriptionForm.discountPercentage || 0);
+                        setSubscriptionForm({
+                          ...subscriptionForm,
+                          originalPrice: orig,
+                          price: Math.round(orig * (1 - disc / 100)),
+                        });
+                      }}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Discount (%)</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={90}
+                      value={subscriptionForm.discountPercentage ?? 20}
+                      onChange={(e) => {
+                        const disc = Number(e.target.value);
+                        const orig = Number(subscriptionForm.originalPrice || 0);
+                        setSubscriptionForm({
+                          ...subscriptionForm,
+                          discountPercentage: disc,
+                          price: Math.round(orig * (1 - disc / 100)),
+                          badge: disc > 0 ? `${disc}% OFF` : "SUBSCRIPTION",
+                        });
+                      }}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Plan Price (₹)</Label>
+                    <Input
+                      type="number"
+                      required
+                      value={subscriptionForm.price || 0}
+                      onChange={(e) => setSubscriptionForm({ ...subscriptionForm, price: Number(e.target.value) })}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Badge Text</Label>
+                  <Input
+                    placeholder="e.g. ★ BEST VALUE"
+                    value={subscriptionForm.badge || ""}
+                    onChange={(e) => setSubscriptionForm({ ...subscriptionForm, badge: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Description</Label>
+                  <Textarea
+                    rows={2}
+                    placeholder="Short overview of this subscription plan..."
+                    value={subscriptionForm.description || ""}
+                    onChange={(e) => setSubscriptionForm({ ...subscriptionForm, description: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Included Benefits (one per line)</Label>
+                  <Textarea
+                    rows={4}
+                    placeholder="Free Monthly CBC Test&#10;Free Home Sample Collection"
+                    value={featuresInput}
+                    onChange={(e) => setFeaturesInput(e.target.value)}
+                  />
+                </div>
+                <div className="flex items-center gap-6 pt-1">
+                  <label className="flex items-center gap-2 text-xs cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(subscriptionForm.featured)}
+                      onChange={(e) => setSubscriptionForm({ ...subscriptionForm, featured: e.target.checked })}
+                      className="rounded border-border"
+                    />
+                    <span>Highlight as Featured Plan</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-xs cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={subscriptionForm.active !== false}
+                      onChange={(e) => setSubscriptionForm({ ...subscriptionForm, active: e.target.checked })}
+                      className="rounded border-border"
+                    />
+                    <span>Active (Visible on Website)</span>
+                  </label>
                 </div>
               </>
             )}
@@ -1518,19 +1965,19 @@ export default function AdminDashboardPage() {
       <Dialog open={showSqlModal} onOpenChange={setShowSqlModal}>
         <DialogContent className="bg-white sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="font-display">Supabase SQL Schema</DialogTitle>
+            <DialogTitle className="font-display">Cloudflare D1 SQL Schema</DialogTitle>
             <DialogDescription className="text-xs">
-              Run this in your Supabase SQL Editor to create all tables.
+              Run with: wrangler d1 execute karim-path-lab-db --remote --file=schema.sql
             </DialogDescription>
           </DialogHeader>
           <ScrollArea className="h-72 rounded-lg border border-border bg-muted/30 p-4">
-            <pre className="text-[11px] font-mono whitespace-pre-wrap">{SUPABASE_SQL_SCHEMA}</pre>
+            <pre className="text-[11px] font-mono whitespace-pre-wrap">{D1_SQL_SCHEMA}</pre>
           </ScrollArea>
           <DialogFooter>
             <Button
               variant="outline"
               onClick={() => {
-                navigator.clipboard.writeText(SUPABASE_SQL_SCHEMA);
+                navigator.clipboard.writeText(D1_SQL_SCHEMA);
                 setCopiedSql(true);
                 setTimeout(() => setCopiedSql(false), 2000);
               }}

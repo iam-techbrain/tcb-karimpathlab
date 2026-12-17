@@ -30,9 +30,10 @@ const FEATURES = [
 
 export default function WhatsAppFeatures() {
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-      <div className="grid lg:grid-cols-12 gap-10 items-center">
-        {/* Left: Clean Light Feature List */}
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <Card className="bg-white shadow-sm">
+        <CardContent className="p-6 sm:p-10 grid lg:grid-cols-12 gap-8 items-center">
+          {/* Left: Clean Light Feature List */}
         <div className="lg:col-span-7 space-y-6">
           <div className="space-y-2">
             <p className="font-mono text-xs text-primary uppercase font-semibold tracking-wider">
@@ -96,7 +97,8 @@ export default function WhatsAppFeatures() {
             </Button>
           </CardContent>
         </Card>
-      </div>
+        </CardContent>
+      </Card>
     </section>
   );
 }

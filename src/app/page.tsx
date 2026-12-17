@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
 import LabTestsGrid from "@/components/LabTestsGrid";
+import SubscriptionPlansSection from "@/components/SubscriptionPlansSection";
 import PartnerNetworkSection from "@/components/PartnerNetworkSection";
 import HowItWorks from "@/components/HowItWorks";
 import WhatsAppFeatures from "@/components/WhatsAppFeatures";
@@ -34,6 +35,7 @@ export default function HomePage() {
       <main className="flex-1 bg-white">
         <HeroSection onOpenBooking={handleOpenBooking} />
         <LabTestsGrid onOpenBooking={handleOpenBooking} />
+        <SubscriptionPlansSection onOpenBooking={handleOpenBooking} />
         <PartnerNetworkSection onOpenBooking={handleOpenBooking} />
         <HowItWorks />
         <WhatsAppFeatures />

@@ -76,7 +76,27 @@ export default function BookingModal({
     fetch("/api/admin/data")
       .then((res) => res.json())
       .then((data) => {
-        if (data.services && data.services.length > 0) setTestList(data.services);
+        const merged: any[] = [];
+        if (data.services && data.services.length > 0) {
+          merged.push(...data.services);
+        } else {
+          merged.push(...TEST_PACKAGES);
+        }
+        if (Array.isArray(data.subscriptionPlans)) {
+          const activeSubs = data.subscriptionPlans
+            .filter((p: any) => p.active !== false)
+            .map((p: any) => ({
+              id: p.id,
+              name: `Subscription: ${p.name} (${p.billingCycle})`,
+              price: p.price,
+              originalPrice: p.originalPrice,
+              discountPercentage: p.discountPercentage,
+              description: p.description,
+              icon: "Award",
+            }));
+          merged.push(...activeSubs);
+        }
+        if (merged.length > 0) setTestList(merged);
         if (data.logoUrl) setActiveLogo(data.logoUrl);
         if (data.globalOffer && data.globalOffer.enabled) {
           setActiveOfferBadge(data.globalOffer.badgeText || `${data.globalOffer.discountPercentage}% OFF`);

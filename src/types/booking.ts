@@ -65,3 +65,18 @@ export interface PartnerLab {
   isFeatured?: boolean;
 }
 
+export interface SubscriptionPlan {
+  id: string;
+  name: string;
+  billingCycle: string; // e.g., "Monthly" | "Quarterly" | "Half-Yearly" | "Yearly"
+  price: number;
+  originalPrice: number;
+  discountPercentage: number;
+  description: string;
+  features: string[];
+  badge?: string;
+  featured?: boolean;
+  active?: boolean;
+}
+
+

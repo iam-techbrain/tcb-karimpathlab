@@ -10,11 +10,15 @@ if (!fs.existsSync(DATA_DIR)) {
 const DB_PATH = path.join(DATA_DIR, "karim_path_lab.db");
 
 let dbInstance: DatabaseSync | null = null;
+let schemaInitialized = false;
 
 export function getDatabase(): DatabaseSync {
   if (!dbInstance) {
     dbInstance = new DatabaseSync(DB_PATH);
+  }
+  if (!schemaInitialized) {
     initDatabase(dbInstance);
+    schemaInitialized = true;
   }
   return dbInstance;
 }
@@ -104,6 +108,24 @@ function initDatabase(db: DatabaseSync) {
       verified INTEGER DEFAULT 1,
       date TEXT DEFAULT 'Just now',
       created_at TEXT
+    );
+  `);
+
+  // 7. Subscription Plans Table
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS subscription_plans (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      billing_cycle TEXT NOT NULL DEFAULT 'Monthly',
+      price INTEGER NOT NULL,
+      original_price INTEGER NOT NULL,
+      discount_percentage INTEGER DEFAULT 20,
+      description TEXT,
+      features TEXT NOT NULL DEFAULT '[]',
+      badge TEXT DEFAULT 'SUBSCRIPTION',
+      featured INTEGER DEFAULT 0,
+      active INTEGER DEFAULT 1,
+      updated_at TEXT
     );
   `);
 
@@ -197,6 +219,63 @@ function seedIfEmpty(db: DatabaseSync) {
       }),
       new Date().toISOString()
     );
+  }
+
+  const subCountRow: any = db.prepare("SELECT COUNT(*) as count FROM subscription_plans").get();
+  if (!subCountRow || subCountRow.count === 0) {
+    const insertSub = db.prepare(`
+      INSERT OR REPLACE INTO subscription_plans (id, name, billing_cycle, price, original_price, discount_percentage, description, features, badge, featured, active, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    const initialPlans = [
+      [
+        "sub-monthly-care",
+        "Monthly Health Care Plan",
+        "Monthly",
+        799,
+        1000,
+        20,
+        "Routine monthly blood sugar, CBC & vitals monitoring with free doorstep sample collection.",
+        JSON.stringify(["1x Free CBC & Blood Sugar Test / Month", "Free Doorstep Sample Collection", "20% Extra Off on All Other Tests", "Priority WhatsApp Reports in 6 Hrs"]),
+        "POPULAR MONTHLY",
+        0,
+        1,
+        new Date().toISOString(),
+      ],
+      [
+        "sub-quarterly-family",
+        "Family Shield Quarterly Plan",
+        "Quarterly",
+        1999,
+        2600,
+        23,
+        "Comprehensive quarterly preventive checkup for parents & family with Thyroid, LFT, KFT & Lipid screening.",
+        JSON.stringify(["Full Body Screening Every Quarter", "Covers Up to 2 Family Members", "Free Home Sample Pick-up", "Doctor Report Consultation Support"]),
+        "★ BEST VALUE",
+        1,
+        1,
+        new Date().toISOString(),
+      ],
+      [
+        "sub-annual-exec",
+        "Annual Executive Wellness",
+        "Yearly",
+        5999,
+        8000,
+        25,
+        "Year-round diagnostic protection with 4 full-body checkups and unlimited urgent home visits.",
+        JSON.stringify(["4x Complete Health Checkups / Year", "Unlimited Free Home Sample Collection", "25% Off Specialized Lab Tests", "Dedicated Phlebotomist Priority Slot"]),
+        "25% OFF YEARLY",
+        0,
+        1,
+        new Date().toISOString(),
+      ],
+    ];
+
+    for (const p of initialPlans) {
+      insertSub.run(...p);
+    }
   }
 }
 
@@ -425,7 +504,7 @@ export function dbSetSetting(key: string, value: any) {
 
 export function dbInsertBooking(booking: any) {
   const db = getDatabase();
-  const id = booking.id || `bk-${Date.now()}`;
+  const id = booking.id || (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `bk-${Date.now()}`);
   const refCode = booking.refCode || `#KPL-${Math.floor(100000 + Math.random() * 900000)}`;
   const now = new Date().toISOString();
   db.prepare(`
@@ -543,6 +622,86 @@ export function dbInsertReview(review: {
   };
 }
 
+export function dbGetSubscriptionPlans() {
+  const db = getDatabase();
+  const rows: any[] = db.prepare("SELECT * FROM subscription_plans ORDER BY featured DESC, price ASC").all();
+  return rows.map((r) => {
+    let features: string[] = [];
+    try {
+      const parsed = JSON.parse(r.features);
+      features = Array.isArray(parsed) ? parsed : [String(parsed)];
+    } catch {
+      features = r.features ? [String(r.features)] : [];
+    }
+    return {
+      id: r.id,
+      name: r.name,
+      billingCycle: r.billing_cycle || "Monthly",
+      price: Number(r.price),
+      originalPrice: Number(r.original_price),
+      discountPercentage: Number(r.discount_percentage || 0),
+      description: r.description || "",
+      features,
+      badge: r.badge || "SUBSCRIPTION",
+      featured: Boolean(r.featured),
+      active: r.active === undefined ? true : Boolean(r.active),
+    };
+  });
+}
+
+export function dbUpsertSubscriptionPlan(item: any) {
+  const db = getDatabase();
+  const orig = Number(item.originalPrice || item.original_price || item.price || 999);
+  const disc = Number(item.discountPercentage ?? item.discount_percentage ?? 20);
+  const price = item.price !== undefined ? Number(item.price) : Math.round(orig * (1 - disc / 100));
+  const features = Array.isArray(item.features)
+    ? JSON.stringify(item.features)
+    : JSON.stringify(
+        String(item.features || "")
+          .split(/\r?\n|,/)
+          .map((f) => f.trim())
+          .filter(Boolean)
+      );
+
+  db.prepare(`
+    INSERT INTO subscription_plans (id, name, billing_cycle, price, original_price, discount_percentage, description, features, badge, featured, active, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      name=excluded.name,
+      billing_cycle=excluded.billing_cycle,
+      price=excluded.price,
+      original_price=excluded.original_price,
+      discount_percentage=excluded.discount_percentage,
+      description=excluded.description,
+      features=excluded.features,
+      badge=excluded.badge,
+      featured=excluded.featured,
+      active=excluded.active,
+      updated_at=excluded.updated_at
+  `).run(
+    item.id || `sub-${Date.now()}`,
+    item.name,
+    item.billingCycle || item.billing_cycle || "Monthly",
+    price,
+    orig,
+    disc,
+    item.description || "",
+    features,
+    item.badge || (disc > 0 ? `${disc}% OFF` : "SUBSCRIPTION"),
+    item.featured ? 1 : 0,
+    item.active === false ? 0 : 1,
+    new Date().toISOString()
+  );
+
+  return dbGetSubscriptionPlans();
+}
+
+export function dbDeleteSubscriptionPlan(id: string) {
+  const db = getDatabase();
+  db.prepare("DELETE FROM subscription_plans WHERE id = ?").run(id);
+  return dbGetSubscriptionPlans();
+}
+
 export function dbGetDatabaseStats() {
   const db = getDatabase();
   const sRow: any = db.prepare("SELECT COUNT(*) as count FROM services").get();
@@ -550,6 +709,7 @@ export function dbGetDatabaseStats() {
   const lRow: any = db.prepare("SELECT COUNT(*) as count FROM partner_labs").get();
   const bRow: any = db.prepare("SELECT COUNT(*) as count FROM bookings").get();
   const rRow: any = db.prepare("SELECT COUNT(*) as count FROM reviews").get();
+  const subRow: any = db.prepare("SELECT COUNT(*) as count FROM subscription_plans").get();
 
   return {
     engine: "SQLite Native",
@@ -561,6 +721,7 @@ export function dbGetDatabaseStats() {
       partnerLabs: Number(lRow?.count || 0),
       bookings: Number(bRow?.count || 0),
       reviews: Number(rRow?.count || 0),
+      subscriptionPlans: Number(subRow?.count || 0),
     },
   };
 }

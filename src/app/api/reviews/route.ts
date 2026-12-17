@@ -1,56 +1,21 @@
 import { NextResponse } from "next/server";
 import { INITIAL_REVIEWS } from "@/data/testsData";
-import { dbGetReviews, dbInsertReview } from "@/lib/db";
-import { supabase } from "@/lib/supabase";
+import { getReviews, insertReview } from "@/lib/d1";
 
 export const runtime = "nodejs";
 
 export async function GET() {
   try {
-    // 1. Try Supabase first
-    const { data, error } = await supabase
-      .from("reviews")
-      .select("*")
-      .order("created_at", { ascending: false });
-
-    if (!error && data && data.length > 0) {
-      return NextResponse.json({
-        success: true,
-        source: "supabase",
-        reviews: data.map((r: any) => ({
-          id: r.id,
-          name: r.name,
-          location: r.location,
-          rating: Number(r.rating),
-          comment: r.comment,
-          verified: Boolean(r.verified),
-          date: r.date || "Just now",
-        })),
-      });
-    }
-  } catch {
-    // fallback to SQLite below
-  }
-
-  try {
-    // 2. SQLite fallback (seed initial reviews if fewer than 4)
-    let localReviews = dbGetReviews();
-    if (localReviews.length === 0) {
+    let reviews = await getReviews();
+    if (reviews.length === 0) {
       for (const rev of [...INITIAL_REVIEWS].reverse()) {
-        dbInsertReview(rev);
+        await insertReview(rev);
       }
-      localReviews = dbGetReviews();
-    } else if (!localReviews.some((r) => r.id === "rev-4")) {
-      const fourth = INITIAL_REVIEWS.find((r) => r.id === "rev-4");
-      if (fourth) {
-        dbInsertReview(fourth);
-        localReviews = dbGetReviews();
-      }
+      reviews = await getReviews();
     }
     return NextResponse.json({
       success: true,
-      source: "sqlite",
-      reviews: localReviews,
+      reviews,
     });
   } catch {
     return NextResponse.json({
@@ -85,25 +50,7 @@ export async function POST(request: Request) {
       date: "Just now",
     };
 
-    // Save to SQLite
-    try {
-      dbInsertReview(newRev);
-    } catch {}
-
-    // Save to Supabase
-    try {
-      await supabase.from("reviews").insert([
-        {
-          id: newRev.id,
-          name: newRev.name,
-          location: newRev.location,
-          rating: newRev.rating,
-          comment: newRev.comment,
-          verified: newRev.verified,
-          date: newRev.date,
-        },
-      ]);
-    } catch {}
+    await insertReview(newRev);
 
     return NextResponse.json({
       success: true,

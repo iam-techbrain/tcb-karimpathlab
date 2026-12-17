@@ -33,6 +33,7 @@ interface NavbarProps {
 
 const NAV_LINKS = [
   { href: "#tests", label: "Tests", icon: Activity },
+  { href: "#subscriptions", label: "Plans", icon: CalendarCheck },
   { href: "#network", label: "Network", icon: Building2 },
   { href: "#how", label: "Process", icon: ListChecks },
   { href: "#reviews", label: "Reviews", icon: Star },
