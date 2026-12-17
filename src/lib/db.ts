@@ -712,8 +712,8 @@ export function dbGetDatabaseStats() {
   const subRow: any = db.prepare("SELECT COUNT(*) as count FROM subscription_plans").get();
 
   return {
-    engine: "SQLite Native",
-    file: "src/data/karim_path_lab.db",
+    engine: "Database",
+    file: "karim_path_lab",
     status: "Active & Connected",
     counts: {
       services: Number(sRow?.count || 0),

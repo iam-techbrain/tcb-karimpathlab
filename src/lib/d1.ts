@@ -179,7 +179,7 @@ export async function ensureD1Seeded(d1: D1DatabaseBinding): Promise<void> {
 export async function forceReseedD1(): Promise<{ seeded: boolean; source: string }> {
   const d1 = getD1Binding();
   if (!d1) {
-    return { seeded: true, source: "SQLite Native (karim_path_lab.db)" };
+    return { seeded: true, source: "Database" };
   }
   d1Seeded = false;
   await ensureD1Seeded(d1);
@@ -570,7 +570,7 @@ export async function deleteSubscriptionPlan(id: string) {
 
 export async function getDatabaseStats() {
   const d1 = getD1Binding();
-  if (!d1) return { ...dbGetDatabaseStats(), activeSource: "SQLite Native (Local)" };
+  if (!d1) return { ...dbGetDatabaseStats(), activeSource: "Connected" };
   await ensureD1Seeded(d1);
   const [s, h, l, b, r, sub] = await Promise.all([
     d1.prepare("SELECT COUNT(*) as count FROM services").first<{ count: number }>(),

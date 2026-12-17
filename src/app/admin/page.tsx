@@ -981,10 +981,10 @@ export default function AdminDashboardPage() {
                       <div className="flex items-center gap-2">
                         <Database className="w-4 h-4 text-primary" />
                         <h2 className="font-display font-bold text-base text-foreground">
-                          Cloudflare D1 &amp; Auto-Seed
+                          Database &amp; Auto-Seed
                         </h2>
                         <Badge variant="outline" className="text-[10px] font-mono text-primary border-primary/30">
-                          {dbInfo?.activeSource || "Cloudflare D1 / SQLite"}
+                          {dbInfo?.status || "Active & Connected"}
                         </Badge>
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -1692,9 +1692,6 @@ export default function AdminDashboardPage() {
             <span>Admin Portal</span>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="text-[11px] font-mono">
-              {dbInfo?.activeSource || "SQLite Native"}
-            </Badge>
             <Button variant="ghost" size="sm" asChild className="h-7 px-2 text-xs">
               <Link href="/">
                 <ExternalLink className="w-3 h-3 mr-1" />
