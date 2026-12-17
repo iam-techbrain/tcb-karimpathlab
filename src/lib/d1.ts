@@ -1,28 +1,4 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import {
-  dbGetServices,
-  dbUpsertService,
-  dbDeleteService,
-  dbApplyDiscountToAll,
-  dbGetHospitals,
-  dbUpsertHospital,
-  dbDeleteHospital,
-  dbGetPartnerLabs,
-  dbUpsertPartnerLab,
-  dbDeletePartnerLab,
-  dbGetSetting,
-  dbSetSetting,
-  dbGetBookings,
-  dbInsertBooking,
-  dbUpdateBookingStatus,
-  dbDeleteBooking,
-  dbGetReviews,
-  dbInsertReview,
-  dbGetSubscriptionPlans,
-  dbUpsertSubscriptionPlan,
-  dbDeleteSubscriptionPlan,
-  dbGetDatabaseStats,
-} from "@/lib/db";
 
 export interface D1PreparedStatement {
   bind(...values: any[]): D1PreparedStatement;
@@ -39,7 +15,20 @@ export interface D1DatabaseBinding {
 
 let d1Seeded = false;
 
-export function getD1Binding(): D1DatabaseBinding | null {
+async function getLocalDb() {
+  return await import("@/lib/db");
+}
+
+export async function getD1Binding(): Promise<D1DatabaseBinding | null> {
+  try {
+    const ctx = await getCloudflareContext({ async: true });
+    const env = (ctx as any)?.env;
+    if (env?.DB && typeof env.DB.prepare === "function") {
+      return env.DB as D1DatabaseBinding;
+    }
+  } catch {
+    // Fallback to global/sync checks
+  }
   try {
     const ctx = getCloudflareContext();
     const env = (ctx as any)?.env;
@@ -47,7 +36,7 @@ export function getD1Binding(): D1DatabaseBinding | null {
       return env.DB as D1DatabaseBinding;
     }
   } catch {
-    // Not running inside Cloudflare Workers runtime (e.g., local next dev)
+    // Not in sync Cloudflare context
   }
   const g = globalThis as any;
   if (g.__CF_DB__) return g.__CF_DB__ as D1DatabaseBinding;
@@ -60,7 +49,6 @@ export function getD1Binding(): D1DatabaseBinding | null {
 export async function ensureD1Seeded(d1: D1DatabaseBinding): Promise<void> {
   if (d1Seeded) return;
 
-  // Create all tables if they don't exist yet on fresh Cloudflare D1
   await d1.batch([
     d1.prepare(`CREATE TABLE IF NOT EXISTS services (id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT DEFAULT '', price INTEGER NOT NULL, original_price INTEGER NOT NULL, discount_percentage INTEGER DEFAULT 20, icon TEXT DEFAULT 'Activity', badge TEXT DEFAULT '20% OFF', featured INTEGER DEFAULT 0, updated_at TEXT)`),
     d1.prepare(`CREATE TABLE IF NOT EXISTS hospitals (id TEXT PRIMARY KEY, name TEXT NOT NULL, location TEXT NOT NULL, type TEXT NOT NULL, specialities TEXT NOT NULL DEFAULT '[]', doctor_network_count INTEGER DEFAULT 15, badge TEXT DEFAULT 'Connected Partner', is_featured INTEGER DEFAULT 1, updated_at TEXT)`),
@@ -177,8 +165,10 @@ export async function ensureD1Seeded(d1: D1DatabaseBinding): Promise<void> {
 }
 
 export async function forceReseedD1(): Promise<{ seeded: boolean; source: string }> {
-  const d1 = getD1Binding();
+  const d1 = await getD1Binding();
   if (!d1) {
+    const db = await getLocalDb();
+    db.getDatabase();
     return { seeded: true, source: "Database" };
   }
   d1Seeded = false;
@@ -187,8 +177,8 @@ export async function forceReseedD1(): Promise<{ seeded: boolean; source: string
 }
 
 export async function getServices() {
-  const d1 = getD1Binding();
-  if (!d1) return dbGetServices();
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbGetServices();
   await ensureD1Seeded(d1);
   const { results } = await d1.prepare("SELECT * FROM services ORDER BY featured DESC, price ASC").all<any>();
   return results.map((r) => ({
@@ -205,8 +195,8 @@ export async function getServices() {
 }
 
 export async function upsertService(item: any) {
-  const d1 = getD1Binding();
-  if (!d1) return dbUpsertService(item);
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbUpsertService(item);
   await ensureD1Seeded(d1);
   const orig = Number(item.originalPrice || item.original_price || item.price || 400);
   const disc = Number(item.discountPercentage ?? item.discount_percentage ?? 20);
@@ -234,16 +224,16 @@ export async function upsertService(item: any) {
 }
 
 export async function deleteService(id: string) {
-  const d1 = getD1Binding();
-  if (!d1) return dbDeleteService(id);
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbDeleteService(id);
   await ensureD1Seeded(d1);
   await d1.prepare("DELETE FROM services WHERE id = ?").bind(id).run();
   return getServices();
 }
 
 export async function applyDiscountToAll(discountPercent: number) {
-  const d1 = getD1Binding();
-  if (!d1) return dbApplyDiscountToAll(discountPercent);
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbApplyDiscountToAll(discountPercent);
   await ensureD1Seeded(d1);
   const disc = Number(discountPercent) || 0;
   const now = new Date().toISOString();
@@ -262,8 +252,8 @@ export async function applyDiscountToAll(discountPercent: number) {
 }
 
 export async function getHospitals() {
-  const d1 = getD1Binding();
-  if (!d1) return dbGetHospitals();
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbGetHospitals();
   await ensureD1Seeded(d1);
   const { results } = await d1.prepare("SELECT * FROM hospitals ORDER BY is_featured DESC").all<any>();
   return results.map((r) => {
@@ -287,8 +277,8 @@ export async function getHospitals() {
 }
 
 export async function upsertHospital(item: any) {
-  const d1 = getD1Binding();
-  if (!d1) return dbUpsertHospital(item);
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbUpsertHospital(item);
   await ensureD1Seeded(d1);
   const specs = Array.isArray(item.specialities) ? JSON.stringify(item.specialities) : JSON.stringify([item.specialities || "Multi-Specialty"]);
   await d1
@@ -313,16 +303,16 @@ export async function upsertHospital(item: any) {
 }
 
 export async function deleteHospital(id: string) {
-  const d1 = getD1Binding();
-  if (!d1) return dbDeleteHospital(id);
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbDeleteHospital(id);
   await ensureD1Seeded(d1);
   await d1.prepare("DELETE FROM hospitals WHERE id = ?").bind(id).run();
   return getHospitals();
 }
 
 export async function getPartnerLabs() {
-  const d1 = getD1Binding();
-  if (!d1) return dbGetPartnerLabs();
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbGetPartnerLabs();
   await ensureD1Seeded(d1);
   const { results } = await d1.prepare("SELECT * FROM partner_labs ORDER BY is_featured DESC").all<any>();
   return results.map((r) => ({
@@ -338,8 +328,8 @@ export async function getPartnerLabs() {
 }
 
 export async function upsertPartnerLab(item: any) {
-  const d1 = getD1Binding();
-  if (!d1) return dbUpsertPartnerLab(item);
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbUpsertPartnerLab(item);
   await ensureD1Seeded(d1);
   await d1
     .prepare(
@@ -363,16 +353,16 @@ export async function upsertPartnerLab(item: any) {
 }
 
 export async function deletePartnerLab(id: string) {
-  const d1 = getD1Binding();
-  if (!d1) return dbDeletePartnerLab(id);
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbDeletePartnerLab(id);
   await ensureD1Seeded(d1);
   await d1.prepare("DELETE FROM partner_labs WHERE id = ?").bind(id).run();
   return getPartnerLabs();
 }
 
 export async function getSetting(key: string, defaultValue: any = null) {
-  const d1 = getD1Binding();
-  if (!d1) return dbGetSetting(key, defaultValue);
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbGetSetting(key, defaultValue);
   await ensureD1Seeded(d1);
   const row = await d1.prepare("SELECT value FROM site_settings WHERE key = ?").bind(key).first<{ value: string }>();
   if (!row) return defaultValue;
@@ -384,8 +374,8 @@ export async function getSetting(key: string, defaultValue: any = null) {
 }
 
 export async function setSetting(key: string, value: any) {
-  const d1 = getD1Binding();
-  if (!d1) return dbSetSetting(key, value);
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbSetSetting(key, value);
   await ensureD1Seeded(d1);
   const valStr = typeof value === "string" ? value : JSON.stringify(value);
   await d1
@@ -395,8 +385,8 @@ export async function setSetting(key: string, value: any) {
 }
 
 export async function getBookings() {
-  const d1 = getD1Binding();
-  if (!d1) return dbGetBookings();
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbGetBookings();
   await ensureD1Seeded(d1);
   const { results } = await d1.prepare("SELECT * FROM bookings ORDER BY created_at DESC").all<any>();
   return results.map((r) => ({
@@ -416,8 +406,8 @@ export async function getBookings() {
 }
 
 export async function insertBooking(booking: any) {
-  const d1 = getD1Binding();
-  if (!d1) return dbInsertBooking(booking);
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbInsertBooking(booking);
   await ensureD1Seeded(d1);
   const id = booking.id || (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `bk-${Date.now()}`);
   const refCode = booking.refCode || `#KPL-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -446,24 +436,24 @@ export async function insertBooking(booking: any) {
 }
 
 export async function updateBookingStatus(id: string, status: string) {
-  const d1 = getD1Binding();
-  if (!d1) return dbUpdateBookingStatus(id, status);
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbUpdateBookingStatus(id, status);
   await ensureD1Seeded(d1);
   await d1.prepare("UPDATE bookings SET status = ? WHERE id = ?").bind(status, id).run();
   return getBookings();
 }
 
 export async function deleteBooking(id: string) {
-  const d1 = getD1Binding();
-  if (!d1) return dbDeleteBooking(id);
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbDeleteBooking(id);
   await ensureD1Seeded(d1);
   await d1.prepare("DELETE FROM bookings WHERE id = ?").bind(id).run();
   return getBookings();
 }
 
 export async function getReviews() {
-  const d1 = getD1Binding();
-  if (!d1) return dbGetReviews();
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbGetReviews();
   await ensureD1Seeded(d1);
   const { results } = await d1.prepare("SELECT * FROM reviews ORDER BY created_at DESC").all<any>();
   return results.map((r) => ({
@@ -479,8 +469,8 @@ export async function getReviews() {
 }
 
 export async function insertReview(review: any) {
-  const d1 = getD1Binding();
-  if (!d1) return dbInsertReview(review);
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbInsertReview(review);
   await ensureD1Seeded(d1);
   const id = review.id || `rev-${Date.now()}`;
   const now = new Date().toISOString();
@@ -492,8 +482,8 @@ export async function insertReview(review: any) {
 }
 
 export async function getSubscriptionPlans() {
-  const d1 = getD1Binding();
-  if (!d1) return dbGetSubscriptionPlans();
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbGetSubscriptionPlans();
   await ensureD1Seeded(d1);
   const { results } = await d1.prepare("SELECT * FROM subscription_plans ORDER BY featured DESC, price ASC").all<any>();
   return results.map((r) => {
@@ -521,8 +511,8 @@ export async function getSubscriptionPlans() {
 }
 
 export async function upsertSubscriptionPlan(item: any) {
-  const d1 = getD1Binding();
-  if (!d1) return dbUpsertSubscriptionPlan(item);
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbUpsertSubscriptionPlan(item);
   await ensureD1Seeded(d1);
   const orig = Number(item.originalPrice || item.original_price || item.price || 999);
   const disc = Number(item.discountPercentage ?? item.discount_percentage ?? 20);
@@ -561,16 +551,16 @@ export async function upsertSubscriptionPlan(item: any) {
 }
 
 export async function deleteSubscriptionPlan(id: string) {
-  const d1 = getD1Binding();
-  if (!d1) return dbDeleteSubscriptionPlan(id);
+  const d1 = await getD1Binding();
+  if (!d1) return (await getLocalDb()).dbDeleteSubscriptionPlan(id);
   await ensureD1Seeded(d1);
   await d1.prepare("DELETE FROM subscription_plans WHERE id = ?").bind(id).run();
   return getSubscriptionPlans();
 }
 
 export async function getDatabaseStats() {
-  const d1 = getD1Binding();
-  if (!d1) return { ...dbGetDatabaseStats(), activeSource: "Connected" };
+  const d1 = await getD1Binding();
+  if (!d1) return { ...(await getLocalDb()).dbGetDatabaseStats(), activeSource: "Connected" };
   await ensureD1Seeded(d1);
   const [s, h, l, b, r, sub] = await Promise.all([
     d1.prepare("SELECT COUNT(*) as count FROM services").first<{ count: number }>(),
@@ -584,7 +574,7 @@ export async function getDatabaseStats() {
     engine: "Cloudflare D1",
     file: "karim-path-lab-db",
     status: "Active & Auto-Seeded",
-    activeSource: "Cloudflare D1 (karim-path-lab-db)",
+    activeSource: "Cloudflare D1",
     counts: {
       services: Number(s?.count || 0),
       hospitals: Number(h?.count || 0),
