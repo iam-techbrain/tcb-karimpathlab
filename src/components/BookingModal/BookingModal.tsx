@@ -66,6 +66,7 @@ export default function BookingModal({
   const [testList, setTestList] = useState(TEST_PACKAGES);
   const [activeLogo, setActiveLogo] = useState<string>("/images/karim-logo.png");
   const [activeOfferBadge, setActiveOfferBadge] = useState<string>("20% OFF");
+  const [whatsappNumber, setWhatsappNumber] = useState<string>(LAB_CONTACT.phoneRaw);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [cardImageSrc, setCardImageSrc] = useState<string>("");
   const [passData, setPassData] = useState<BookingPassData | null>(null);
@@ -100,6 +101,9 @@ export default function BookingModal({
         if (data.logoUrl) setActiveLogo(data.logoUrl);
         if (data.globalOffer && data.globalOffer.enabled) {
           setActiveOfferBadge(data.globalOffer.badgeText || `${data.globalOffer.discountPercentage}% OFF`);
+        }
+        if (data.siteContact?.whatsappNumber) {
+          setWhatsappNumber(String(data.siteContact.whatsappNumber).replace(/\D/g, ""));
         }
       })
       .catch(() => {});
@@ -186,7 +190,11 @@ export default function BookingModal({
   const openWhatsAppBooking = (pass: BookingPassData) => {
     const modeLabel = visitMode === "home" ? "Home Sample Collection" : "Lab Center Visit (Jethuli, Patna)";
     const msg = `*KARIM PATH LAB — ${modeLabel.toUpperCase()}*\n🎫 *Pass Ref:* ${pass.refCode}\n👤 *Patient Name:* ${pass.name}\n📱 *Mobile:* ${pass.mobile}\n🔬 *Test Package:* ${pass.test}\n📅 *Preferred Date:* ${pass.date} (${pass.slot})\n📍 *Location:* ${pass.address}\n💰 *Total Payable:* ₹${pass.price} (Saved ₹${pass.originalPrice - pass.price} · FLAT ${activeOfferBadge})\n\n_Hello Saba ji, please confirm my ${modeLabel.toLowerCase()} booking._`;
-    window.open(`https://wa.me/${LAB_CONTACT.phoneRaw}?text=${encodeURIComponent(msg)}`, "_blank");
+    const waUrl = `https://wa.me/${whatsappNumber || LAB_CONTACT.phoneRaw}?text=${encodeURIComponent(msg)}`;
+    const win = window.open(waUrl, "_blank");
+    if (!win) {
+      window.location.href = waUrl;
+    }
   };
 
   const handleFormSubmit = async (mode: "whatsapp" | "pass") => {

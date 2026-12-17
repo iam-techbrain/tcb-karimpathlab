@@ -61,7 +61,7 @@ export default function PartnerNetworkSection({ onOpenBooking }: PartnerNetworkS
               </CardHeader>
               <CardContent className="space-y-3">
                 <Separator />
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                     <Clock className="w-3.5 h-3.5 text-primary" />
                     {lab.turnaroundTime}

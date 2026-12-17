@@ -29,10 +29,10 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-white">
+    <div className="min-h-screen flex flex-col bg-white overflow-x-hidden">
       <Navbar onOpenBooking={handleOpenBooking} />
 
-      <main className="flex-1 bg-white">
+      <main className="flex-1 bg-white min-w-0">
         <HeroSection onOpenBooking={handleOpenBooking} />
         <LabTestsGrid onOpenBooking={handleOpenBooking} />
         <SubscriptionPlansSection onOpenBooking={handleOpenBooking} />

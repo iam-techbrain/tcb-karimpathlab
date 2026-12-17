@@ -67,10 +67,10 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85 border-b border-border">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* Brand */}
-        <a href="#" className="flex items-center gap-2.5 shrink-0">
-          <div className="w-9 h-9 rounded-full overflow-hidden border border-border bg-white shrink-0">
+        <a href="#" className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden border border-border bg-white shrink-0">
             <Image
               src={currentLogo}
               alt={companyName}
@@ -81,7 +81,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
               unoptimized
             />
           </div>
-          <span className="font-display font-bold text-base tracking-tight text-foreground">
+          <span className="font-display font-bold text-sm sm:text-base tracking-tight text-foreground truncate max-w-[140px] sm:max-w-none">
             {companyName}
           </span>
         </a>
@@ -100,7 +100,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
         </nav>
 
         {/* Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <Button variant="ghost" size="sm" asChild className="hidden md:inline-flex gap-1.5 text-muted-foreground hover:text-foreground">
             <Link href="/admin/login">
               <LogIn className="w-3.5 h-3.5" />
@@ -115,7 +115,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
             </a>
           </Button>
 
-          <Button size="sm" onClick={() => onOpenBooking()} className="gap-1.5">
+          <Button size="sm" onClick={() => onOpenBooking()} className="gap-1.5 px-2.5 sm:px-3 text-xs">
             <CalendarCheck className="w-3.5 h-3.5" />
             <span>Book Visit</span>
             <Badge

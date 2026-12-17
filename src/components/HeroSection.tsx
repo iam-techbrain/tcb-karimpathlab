@@ -86,12 +86,12 @@ export default function HeroSection({ onOpenBooking }: HeroSectionProps) {
   };
 
   return (
-    <section className="bg-white border-b border-border/50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10">
+    <section className="bg-white border-b border-border/50 overflow-x-hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-16 space-y-8 sm:space-y-10">
         {/* Top Split: Left (Headline + Image) | Right (Search Panel) */}
-        <div className="grid lg:grid-cols-12 gap-8 items-stretch">
+        <div className="grid lg:grid-cols-12 gap-6 sm:gap-8 items-stretch">
           {/* Left Side */}
-          <div className="lg:col-span-7 flex flex-col justify-between space-y-5">
+          <div className="lg:col-span-7 flex flex-col justify-between space-y-5 min-w-0">
             <h1 className="font-display font-extrabold text-3xl sm:text-5xl text-foreground leading-[1.12] tracking-tight">
               Accurate <span className="text-primary">Blood Tests</span> &amp;
               <br />
@@ -104,13 +104,13 @@ export default function HeroSection({ onOpenBooking }: HeroSectionProps) {
             </p>
 
             {/* CTAs */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Button size="lg" onClick={() => onOpenBooking()} className="gap-2 font-display shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
+              <Button size="lg" onClick={() => onOpenBooking()} className="gap-2 font-display shadow-sm w-full sm:w-auto">
                 <span>Book Blood Test</span>
                 <ArrowRight className="w-4 h-4" />
               </Button>
 
-              <Button variant="outline" size="lg" asChild className="gap-2 font-display bg-white">
+              <Button variant="outline" size="lg" asChild className="gap-2 font-display bg-white w-full sm:w-auto">
                 <a
                   href={`https://wa.me/${LAB_CONTACT.phoneRaw}?text=${encodeURIComponent(
                     "Hi Saba, I want to book a blood test / lab checkup."
@@ -150,7 +150,7 @@ export default function HeroSection({ onOpenBooking }: HeroSectionProps) {
           </div>
 
           {/* Right Side: Search Panel */}
-          <Card className="lg:col-span-5 bg-white shadow-lift flex flex-col">
+          <Card className="lg:col-span-5 bg-white shadow-lift flex flex-col min-w-0">
             <CardHeader className="pb-3">
               <CardTitle className="font-display text-lg flex items-center justify-between">
                 <span>Search Blood Tests</span>

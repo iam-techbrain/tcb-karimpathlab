@@ -34,9 +34,9 @@ export default function ContactSection() {
   return (
     <section id="contact" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 scroll-mt-20">
       <Card className="bg-white shadow-sm">
-        <CardContent className="p-6 sm:p-10">
-          <div className="grid lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-6 space-y-4">
+        <CardContent className="p-5 sm:p-10">
+          <div className="grid lg:grid-cols-12 gap-6 sm:gap-8 items-center">
+            <div className="lg:col-span-6 space-y-4 min-w-0">
               <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-foreground">
                 {contact.companyName}
               </h2>
@@ -61,7 +61,7 @@ export default function ContactSection() {
               </div>
             </div>
 
-            <Card className="lg:col-span-6 bg-white shadow-none">
+            <Card className="lg:col-span-6 bg-white shadow-none min-w-0">
               <CardContent className="p-6 text-center space-y-4">
                 <div className="w-11 h-11 rounded-xl bg-emerald-50 text-primary mx-auto flex items-center justify-center border border-primary/20">
                   <AlertCircle className="w-5 h-5" />
