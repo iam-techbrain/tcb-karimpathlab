@@ -52,7 +52,9 @@ export default function BookingModal({
     return `${y}-${m}-${d}`;
   };
 
-  const [step, setStep] = useState<"form" | "card">("form");
+  const [step, setStep] = useState<"form" | "preparing" | "card">("form");
+  const [prepStage, setPrepStage] = useState<number>(1);
+  const [waShareHint, setWaShareHint] = useState<string>("");
   const [visitMode, setVisitMode] = useState<"home" | "lab">("home");
   const [formData, setFormData] = useState<BookingFormData>({
     fullName: "",
@@ -187,9 +189,42 @@ export default function BookingModal({
     }
   };
 
-  const openWhatsAppBooking = (pass: BookingPassData) => {
+  const openWhatsAppBooking = async (pass: BookingPassData, imageDataUrl?: string) => {
     const modeLabel = visitMode === "home" ? "Home Sample Collection" : "Lab Center Visit (Jethuli, Patna)";
     const msg = `*KARIM PATH LAB — ${modeLabel.toUpperCase()}*\n🎫 *Pass Ref:* ${pass.refCode}\n👤 *Patient Name:* ${pass.name}\n📱 *Mobile:* ${pass.mobile}\n🔬 *Test Package:* ${pass.test}\n📅 *Preferred Date:* ${pass.date} (${pass.slot})\n📍 *Location:* ${pass.address}\n💰 *Total Payable:* ₹${pass.price} (Saved ₹${pass.originalPrice - pass.price} · FLAT ${activeOfferBadge})\n\n_Hello Saba ji, please confirm my ${modeLabel.toLowerCase()} booking._`;
+
+    const targetImg = imageDataUrl || cardImageSrc;
+    if (targetImg && typeof navigator !== "undefined") {
+      try {
+        const res = await fetch(targetImg);
+        const blob = await res.blob();
+        const file = new File(
+          [blob],
+          `karim-path-lab-pass-${pass.refCode.replace(/[^a-zA-Z0-9]/g, "")}.png`,
+          { type: "image/png" }
+        );
+
+        // 1. Native Share Sheet (Mobile Android/iOS): sends the actual Card Image directly to WhatsApp
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: "Karim Path Lab — Digital Booking Pass",
+            text: msg,
+          });
+          setWaShareHint("Pass card shared!");
+          return;
+        }
+
+        // 2. Desktop fallback: Copy card image to clipboard so user can Ctrl+V in WhatsApp Web
+        if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          setWaShareHint("Pass card image copied! WhatsApp chat me Ctrl+V karke card bhejein.");
+        }
+      } catch {
+        // Ignore abort/clipboard permission errors and fall back to wa.me
+      }
+    }
+
     const waUrl = `https://wa.me/${whatsappNumber || LAB_CONTACT.phoneRaw}?text=${encodeURIComponent(msg)}`;
     const win = window.open(waUrl, "_blank");
     if (!win) {
@@ -199,8 +234,11 @@ export default function BookingModal({
 
   const handleFormSubmit = async (mode: "whatsapp" | "pass") => {
     setSubmitError("");
+    setWaShareHint("");
     if (!validateForm()) return;
     setIsSubmitting(true);
+    setPrepStage(1);
+    setStep("preparing");
 
     try {
       const refCode = `#KPL-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -242,6 +280,9 @@ export default function BookingModal({
         }),
       }).catch(() => {});
 
+      await new Promise((r) => setTimeout(r, 350));
+      setPrepStage(2);
+
       const logoImg = await new Promise<HTMLImageElement | null>((resolve) => {
         if (typeof window === "undefined") return resolve(null);
         try {
@@ -260,6 +301,9 @@ export default function BookingModal({
       const dataUrl = canvas.toDataURL("image/png");
       setCardImageSrc(dataUrl);
 
+      setPrepStage(3);
+      await new Promise((r) => setTimeout(r, 400));
+
       const fileName = `karim-path-lab-pass-${bookingPass.name.replace(/[^a-zA-Z0-9]/g, "-").toLowerCase()}.png`;
       try {
         const link = document.createElement("a");
@@ -270,11 +314,12 @@ export default function BookingModal({
         document.body.removeChild(link);
       } catch {}
 
-      if (mode === "whatsapp") {
-        openWhatsAppBooking(bookingPass);
-      }
       setStep("card");
+      if (mode === "whatsapp") {
+        await openWhatsAppBooking(bookingPass, dataUrl);
+      }
     } catch {
+      setStep("form");
       setSubmitError("Could not generate pass card. Please check your inputs and try again.");
     } finally {
       setIsSubmitting(false);
@@ -529,6 +574,51 @@ export default function BookingModal({
                 </Button>
               </div>
             </form>
+          ) : step === "preparing" ? (
+            <div className="py-10 px-4 flex flex-col items-center justify-center text-center space-y-5">
+              <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-primary/20 flex items-center justify-center relative">
+                <Sparkles className="w-7 h-7 text-primary animate-pulse" />
+                <Loader2 className="w-5 h-5 text-primary animate-spin absolute -bottom-1.5 -right-1.5 bg-white rounded-full p-0.5 border border-border" />
+              </div>
+
+              <div className="space-y-1.5">
+                <h3 className="font-display font-bold text-lg text-foreground">
+                  Preparing Your Booking Card...
+                </h3>
+                <p className="text-xs text-muted-foreground max-w-xs">
+                  Please wait a moment while we confirm your slot and design your official HD Digital Pass.
+                </p>
+              </div>
+
+              <div className="w-full max-w-xs space-y-2 text-left bg-slate-50 border border-border rounded-xl p-3.5 text-xs">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className={`w-4 h-4 shrink-0 ${prepStage >= 1 ? "text-primary" : "text-muted-foreground/40"}`} />
+                  <span className={prepStage >= 1 ? "font-medium text-foreground" : "text-muted-foreground"}>
+                    Saving booking &amp; slot confirmation
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {prepStage >= 2 ? (
+                    <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
+                  ) : (
+                    <Loader2 className="w-4 h-4 text-primary animate-spin shrink-0" />
+                  )}
+                  <span className={prepStage >= 2 ? "font-medium text-foreground" : "text-muted-foreground"}>
+                    Creating HD Digital Pass Card
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {prepStage >= 3 ? (
+                    <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
+                  ) : (
+                    <Loader2 className="w-4 h-4 text-muted-foreground/50 animate-spin shrink-0" />
+                  )}
+                  <span className={prepStage >= 3 ? "font-medium text-foreground" : "text-muted-foreground"}>
+                    Ready to send on WhatsApp
+                  </span>
+                </div>
+              </div>
+            </div>
           ) : (
             <div className="space-y-4">
               <div className="bg-emerald-50/50 border border-primary/20 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -564,16 +654,22 @@ export default function BookingModal({
                   <span>Download Pass (PNG)</span>
                 </Button>
                 {passData && (
-                  <Button
-                    type="button"
-                    onClick={() => openWhatsAppBooking(passData)}
-                    className="bg-[#25D366] hover:bg-[#20ba59] text-white gap-2 font-display"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>Send on WhatsApp</span>
-                  </Button>
-                )}
+                    <Button
+                      type="button"
+                      onClick={() => openWhatsAppBooking(passData)}
+                      className="bg-[#25D366] hover:bg-[#20ba59] text-white gap-2 font-display"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>Send Card on WhatsApp</span>
+                    </Button>
+                  )}
               </div>
+
+              {waShareHint && (
+                <div className="rounded-lg bg-emerald-50 border border-primary/20 px-3 py-2 text-[11px] text-primary font-medium text-center">
+                  {waShareHint}
+                </div>
+              )}
 
               <Button type="button" variant="outline" onClick={onClose} className="w-full gap-2 font-display">
                 <CheckCircle2 className="w-4 h-4 text-primary" />
