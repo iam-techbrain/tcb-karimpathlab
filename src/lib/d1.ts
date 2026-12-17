@@ -1,3 +1,4 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import {
   dbGetServices,
   dbUpsertService,
@@ -39,6 +40,15 @@ export interface D1DatabaseBinding {
 let d1Seeded = false;
 
 export function getD1Binding(): D1DatabaseBinding | null {
+  try {
+    const ctx = getCloudflareContext();
+    const env = (ctx as any)?.env;
+    if (env?.DB && typeof env.DB.prepare === "function") {
+      return env.DB as D1DatabaseBinding;
+    }
+  } catch {
+    // Not running inside Cloudflare Workers runtime (e.g., local next dev)
+  }
   const g = globalThis as any;
   if (g.__CF_DB__) return g.__CF_DB__ as D1DatabaseBinding;
   if (g.process?.env?.DB && typeof g.process.env.DB.prepare === "function") {
