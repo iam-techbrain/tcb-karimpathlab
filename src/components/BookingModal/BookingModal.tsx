@@ -190,9 +190,6 @@ export default function BookingModal({
   };
 
   const openWhatsAppBooking = async (pass: BookingPassData, imageDataUrl?: string) => {
-    const modeLabel = visitMode === "home" ? "Home Sample Collection" : "Lab Center Visit (Jethuli, Patna)";
-    const msg = `*KARIM PATH LAB — ${modeLabel.toUpperCase()}*\n🎫 *Pass Ref:* ${pass.refCode}\n👤 *Patient Name:* ${pass.name}\n📱 *Mobile:* ${pass.mobile}\n🔬 *Test Package:* ${pass.test}\n📅 *Preferred Date:* ${pass.date} (${pass.slot})\n📍 *Location:* ${pass.address}\n💰 *Total Payable:* ₹${pass.price} (Saved ₹${pass.originalPrice - pass.price} · FLAT ${activeOfferBadge})\n\n_Hello Saba ji, please confirm my ${modeLabel.toLowerCase()} booking._`;
-
     const targetImg = imageDataUrl || cardImageSrc;
     if (targetImg && typeof navigator !== "undefined") {
       try {
@@ -204,28 +201,26 @@ export default function BookingModal({
           { type: "image/png" }
         );
 
-        // 1. Native Share Sheet (Mobile Android/iOS): sends the actual Card Image directly to WhatsApp
+        // 1. Native Share Sheet (Mobile Android/iOS): sends ONLY the Card Image without text
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({
             files: [file],
-            title: "Karim Path Lab — Digital Booking Pass",
-            text: msg,
           });
-          setWaShareHint("Pass card shared!");
+          setWaShareHint("Pass card image shared!");
           return;
         }
 
         // 2. Desktop fallback: Copy card image to clipboard so user can Ctrl+V in WhatsApp Web
         if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
           await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-          setWaShareHint("Pass card image copied! WhatsApp chat me Ctrl+V karke card bhejein.");
+          setWaShareHint("Pass card image copied! WhatsApp chat me Ctrl+V karke sirf card bhejein.");
         }
       } catch {
         // Ignore abort/clipboard permission errors and fall back to wa.me
       }
     }
 
-    const waUrl = `https://wa.me/${whatsappNumber || LAB_CONTACT.phoneRaw}?text=${encodeURIComponent(msg)}`;
+    const waUrl = `https://wa.me/${whatsappNumber || LAB_CONTACT.phoneRaw}`;
     const win = window.open(waUrl, "_blank");
     if (!win) {
       window.location.href = waUrl;
