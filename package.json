@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "next build",
+    "build": "node scripts/cf-build.mjs",
     "build:cf": "opennextjs-cloudflare build",
     "start": "next start",
     "d1:seed": "npx wrangler d1 execute karim-path-lab-db --remote --file=schema.sql",
