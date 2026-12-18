@@ -197,23 +197,23 @@ export default function BookingModal({
         const blob = await res.blob();
         const file = new File(
           [blob],
-          `karim-path-lab-pass-${pass.refCode.replace(/[^a-zA-Z0-9]/g, "")}.png`,
+          `karim-path-lab-receipt-${pass.refCode.replace(/[^a-zA-Z0-9]/g, "")}.png`,
           { type: "image/png" }
         );
 
-        // 1. Native Share Sheet (Mobile Android/iOS): sends ONLY the Card Image without text
+        // 1. Native Share Sheet (Mobile Android/iOS): sends ONLY the Receipt Image without text
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({
             files: [file],
           });
-          setWaShareHint("Pass card image shared!");
+          setWaShareHint("Receipt parchi WhatsApp par share ho gayi!");
           return;
         }
 
-        // 2. Desktop fallback: Copy card image to clipboard so user can Ctrl+V in WhatsApp Web
+        // 2. Desktop fallback: Copy receipt image to clipboard so user can Ctrl+V in WhatsApp Web
         if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
           await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-          setWaShareHint("Pass card image copied! WhatsApp chat me Ctrl+V karke sirf card bhejein.");
+          setWaShareHint("Receipt parchi copy ho gayi hai! WhatsApp chat khulne par Ctrl+V (Paste) karke send karein.");
         }
       } catch {
         // Ignore abort/clipboard permission errors and fall back to wa.me
@@ -255,6 +255,7 @@ export default function BookingModal({
         address: formData.address.trim(),
         price: finalPrice,
         originalPrice: finalOrigPrice,
+        visitMode,
       };
 
       setPassData(bookingPass);
@@ -299,7 +300,7 @@ export default function BookingModal({
       setPrepStage(3);
       await new Promise((r) => setTimeout(r, 400));
 
-      const fileName = `karim-path-lab-pass-${bookingPass.name.replace(/[^a-zA-Z0-9]/g, "-").toLowerCase()}.png`;
+      const fileName = `karim-path-lab-receipt-${bookingPass.name.replace(/[^a-zA-Z0-9]/g, "-").toLowerCase()}.png`;
       try {
         const link = document.createElement("a");
         link.href = dataUrl;
@@ -323,7 +324,7 @@ export default function BookingModal({
 
   const handleManualDownload = () => {
     if (!cardImageSrc || !passData) return;
-    const fileName = `karim-path-lab-pass-${passData.name.replace(/[^a-zA-Z0-9]/g, "-").toLowerCase()}.png`;
+    const fileName = `karim-path-lab-receipt-${passData.name.replace(/[^a-zA-Z0-9]/g, "-").toLowerCase()}.png`;
     const link = document.createElement("a");
     link.href = cardImageSrc;
     link.download = fileName;
@@ -337,15 +338,15 @@ export default function BookingModal({
       <DialogContent className="bg-white sm:max-w-2xl max-h-[90vh] overflow-y-auto p-0">
         <DialogHeader className="px-6 pt-6 pb-4">
           <DialogTitle className="font-display flex items-center gap-2 text-lg">
-            <span>{step === "form" ? "Book Home Visit & Generate Pass" : "Official Diagnostic Pass"}</span>
+            <span>{step === "form" ? "Book Home Visit & Generate Receipt" : "Official Booking Receipt (Parchi)"}</span>
             <Badge variant="outline" className="text-primary border-primary/30 bg-emerald-50/50 font-mono text-[10px]">
               {activeOfferBadge}
             </Badge>
           </DialogTitle>
           <DialogDescription className="text-xs">
             {step === "form"
-              ? "Fill patient details and choose WhatsApp booking or instant pass download."
-              : "Booking confirmed! Your official pass has been generated and downloaded."}
+              ? "Fill patient details and choose WhatsApp booking or instant thermal receipt download."
+              : "Booking confirmed! Your ATM-style booking receipt has been generated and downloaded."}
           </DialogDescription>
         </DialogHeader>
 
@@ -628,17 +629,17 @@ export default function BookingModal({
                 )}
               </div>
 
-              <div className="rounded-xl border border-border overflow-hidden bg-white p-2">
+              <div className="rounded-xl border border-border overflow-hidden bg-[#e6ebf2] p-3 flex justify-center">
                 {cardImageSrc ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={cardImageSrc}
-                    alt="Karim Path Lab Official Digital Booking Pass"
-                    className="w-full h-auto block rounded-lg"
+                    alt="Karim Path Lab Official Thermal Booking Receipt"
+                    className="w-full max-w-[340px] h-auto block rounded-lg"
                   />
                 ) : (
                   <div className="h-64 flex items-center justify-center text-sm text-muted-foreground">
-                    Generating card...
+                    Generating receipt...
                   </div>
                 )}
               </div>
@@ -646,7 +647,7 @@ export default function BookingModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Button type="button" onClick={handleManualDownload} className="gap-2 font-display">
                   <Download className="w-4 h-4" />
-                  <span>Download Pass (PNG)</span>
+                  <span>Download Receipt (PNG)</span>
                 </Button>
                 {passData && (
                     <Button
@@ -655,7 +656,7 @@ export default function BookingModal({
                       className="bg-[#25D366] hover:bg-[#20ba59] text-white gap-2 font-display"
                     >
                       <MessageCircle className="w-4 h-4" />
-                      <span>Send Card on WhatsApp</span>
+                      <span>Send Receipt on WhatsApp</span>
                     </Button>
                   )}
               </div>
@@ -665,6 +666,21 @@ export default function BookingModal({
                   {waShareHint}
                 </div>
               )}
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-2">
+                <p className="font-semibold text-slate-800 flex items-center gap-1.5">
+                  <MessageCircle className="w-3.5 h-3.5 text-[#25D366] shrink-0" />
+                  <span>WhatsApp par Receipt Share karne ka Process:</span>
+                </p>
+                <ol className="list-decimal list-inside space-y-1 text-slate-600 text-[11px] leading-relaxed">
+                  <li>
+                    <strong className="text-slate-800">Mobile par:</strong> &ldquo;Send Receipt on WhatsApp&rdquo; dabate hi Share menu khulega — WhatsApp select karke seedha parchi image bhej dein.
+                  </li>
+                  <li>
+                    <strong className="text-slate-800">Computer / Laptop par:</strong> Receipt automatically clipboard me copy aur download ho jaati hai. WhatsApp chat khulne par <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[10px] font-mono">Ctrl + V</kbd> (Paste) karein ya downloaded PNG attach karke Send karein.
+                  </li>
+                </ol>
+              </div>
 
               <Button type="button" variant="outline" onClick={onClose} className="w-full gap-2 font-display">
                 <CheckCircle2 className="w-4 h-4 text-primary" />

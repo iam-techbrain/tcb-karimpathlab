@@ -31,6 +31,7 @@ export interface BookingPassData {
   address: string;
   price: number;
   originalPrice: number;
+  visitMode?: "home" | "lab";
 }
 
 export interface ReviewItem {
