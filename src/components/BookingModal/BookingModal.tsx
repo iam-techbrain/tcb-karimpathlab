@@ -336,7 +336,7 @@ export default function BookingModal({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="bg-white sm:max-w-2xl max-h-[90vh] overflow-y-auto p-0">
-        <DialogHeader className="px-6 pt-6 pb-4">
+        <DialogHeader className="px-6 pt-6 pb-4 pr-14">
           <DialogTitle className="font-display flex items-center gap-2 text-lg">
             <span>{step === "form" ? "Book Home Visit & Generate Receipt" : "Official Booking Receipt (Parchi)"}</span>
             <Badge variant="outline" className="text-primary border-primary/30 bg-emerald-50/50 font-mono text-[10px]">
