@@ -92,6 +92,7 @@ export default function LabTestsGrid({ onOpenBooking }: LabTestsGridProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCondition, setActiveCondition] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(TESTS_PER_PAGE);
 
   React.useEffect(() => {
     fetch("/api/admin/data")
@@ -120,15 +121,21 @@ export default function LabTestsGrid({ onOpenBooking }: LabTestsGridProps) {
   }, [testList, searchQuery, activeCondition]);
 
   const regularTests = filteredTests.filter((t) => !t.featured);
-  const totalPages = Math.max(1, Math.ceil(regularTests.length / TESTS_PER_PAGE));
+  const totalPages = Math.max(1, Math.ceil(regularTests.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
-  const startIndex = (safePage - 1) * TESTS_PER_PAGE;
-  const visibleRegularTests = regularTests.slice(startIndex, startIndex + TESTS_PER_PAGE);
+  const startIndex = (safePage - 1) * pageSize;
+  const visibleRegularTests = regularTests.slice(startIndex, startIndex + pageSize);
+  const remainingAfterCurrent = Math.max(0, regularTests.length - (startIndex + visibleRegularTests.length));
   const featuredPackage = filteredTests.find((t) => t.featured);
 
   const goToPage = (page: number) => {
     const next = Math.max(1, Math.min(page, totalPages));
     setCurrentPage(next);
+  };
+
+  const handleLoadMore = () => {
+    setPageSize((prev) => prev + TESTS_PER_PAGE);
+    setCurrentPage(1);
   };
 
   return (
@@ -152,6 +159,7 @@ export default function LabTestsGrid({ onOpenBooking }: LabTestsGridProps) {
             onChange={(e) => {
               setSearchQuery(e.target.value);
               setCurrentPage(1);
+              setPageSize(TESTS_PER_PAGE);
             }}
             placeholder="Search blood tests, CBC, Thyroid, LFT, KFT, Dengue..."
             className="pl-10 pr-10 h-11 bg-white"
@@ -162,6 +170,7 @@ export default function LabTestsGrid({ onOpenBooking }: LabTestsGridProps) {
               onClick={() => {
                 setSearchQuery("");
                 setCurrentPage(1);
+                setPageSize(TESTS_PER_PAGE);
               }}
               aria-label="Clear search"
               className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1 rounded-full"
@@ -181,6 +190,7 @@ export default function LabTestsGrid({ onOpenBooking }: LabTestsGridProps) {
               onClick={() => {
                 setActiveCondition(filter.id);
                 setCurrentPage(1);
+                setPageSize(TESTS_PER_PAGE);
               }}
               className="rounded-full text-xs h-8 px-3.5"
             >
@@ -188,13 +198,6 @@ export default function LabTestsGrid({ onOpenBooking }: LabTestsGridProps) {
             </Button>
           ))}
         </div>
-
-        <p className="text-center text-xs text-muted-foreground font-mono">
-          {regularTests.length > 0
-            ? `Showing ${startIndex + 1}–${startIndex + visibleRegularTests.length} of ${regularTests.length} tests (Page ${safePage} of ${totalPages})`
-            : `Showing ${filteredTests.length} ${filteredTests.length === 1 ? "test" : "tests"}`}
-          {searchQuery.trim() ? ` for "${searchQuery.trim()}"` : ""}
-        </p>
       </div>
 
       {/* Empty State */}
@@ -285,70 +288,112 @@ export default function LabTestsGrid({ onOpenBooking }: LabTestsGridProps) {
             );
           })}
 
-          {/* Previous / Next Pagination Controls */}
-          {totalPages > 1 && (
-            <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-center gap-2 pt-3">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={safePage <= 1}
-                onClick={() => goToPage(safePage - 1)}
-                className="gap-1 font-display"
-              >
-                <ChevronLeft className="w-4 h-4" />
-                <span>Previous</span>
-              </Button>
-
-              <div className="flex items-center gap-1">
-                {Array.from({ length: totalPages }, (_, idx) => idx + 1)
-                  .filter(
-                    (p) =>
-                      p === 1 ||
-                      p === totalPages ||
-                      Math.abs(p - safePage) <= 1
-                  )
-                  .reduce<(number | "ellipsis")[]>((acc, p, idx, arr) => {
-                    if (idx > 0 && p - arr[idx - 1] > 1) {
-                      acc.push("ellipsis");
-                    }
-                    acc.push(p);
-                    return acc;
-                  }, [])
-                  .map((item, idx) =>
-                    item === "ellipsis" ? (
-                      <span
-                        key={`ellipsis-${idx}`}
-                        className="px-2 text-xs text-muted-foreground select-none"
-                      >
-                        ...
-                      </span>
-                    ) : (
+          {/* Previous / Next Pagination + More Controls */}
+          {(totalPages > 1 || pageSize > TESTS_PER_PAGE || regularTests.length > 0) && (
+            <div className="sm:col-span-2 lg:col-span-3 space-y-3 pt-3">
+              {(totalPages > 1 || pageSize > TESTS_PER_PAGE) && (
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {totalPages > 1 && (
+                    <>
                       <Button
-                        key={item}
                         type="button"
+                        variant="outline"
                         size="sm"
-                        variant={item === safePage ? "default" : "outline"}
-                        onClick={() => goToPage(item)}
-                        className="w-8 h-8 p-0 font-mono text-xs"
+                        disabled={safePage <= 1}
+                        onClick={() => goToPage(safePage - 1)}
+                        className="gap-1 font-display"
                       >
-                        {item}
+                        <ChevronLeft className="w-4 h-4" />
+                        <span>Previous</span>
                       </Button>
-                    )
-                  )}
-              </div>
 
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={safePage >= totalPages}
-                onClick={() => goToPage(safePage + 1)}
-                className="gap-1 font-display"
-              >
-                <span>Next</span>
-                <ChevronRight className="w-4 h-4" />
-              </Button>
+                      <div className="flex items-center gap-1">
+                        {Array.from({ length: totalPages }, (_, idx) => idx + 1)
+                          .filter(
+                            (p) =>
+                              p === 1 ||
+                              p === totalPages ||
+                              Math.abs(p - safePage) <= 1
+                          )
+                          .reduce<(number | "ellipsis")[]>((acc, p, idx, arr) => {
+                            if (idx > 0 && p - arr[idx - 1] > 1) {
+                              acc.push("ellipsis");
+                            }
+                            acc.push(p);
+                            return acc;
+                          }, [])
+                          .map((item, idx) =>
+                            item === "ellipsis" ? (
+                              <span
+                                key={`ellipsis-${idx}`}
+                                className="px-2 text-xs text-muted-foreground select-none"
+                              >
+                                ...
+                              </span>
+                            ) : (
+                              <Button
+                                key={item}
+                                type="button"
+                                size="sm"
+                                variant={item === safePage ? "default" : "outline"}
+                                onClick={() => goToPage(item)}
+                                className="w-8 h-8 p-0 font-mono text-xs"
+                              >
+                                {item}
+                              </Button>
+                            )
+                          )}
+                      </div>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={safePage >= totalPages}
+                        onClick={() => goToPage(safePage + 1)}
+                        className="gap-1 font-display"
+                      >
+                        <span>Next</span>
+                        <ChevronRight className="w-4 h-4" />
+                      </Button>
+                    </>
+                  )}
+
+                  {remainingAfterCurrent > 0 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleLoadMore}
+                      className="font-display border-primary/40 text-primary hover:bg-emerald-50/60"
+                    >
+                      More (+{Math.min(TESTS_PER_PAGE, remainingAfterCurrent)})
+                    </Button>
+                  )}
+
+                  {pageSize > TESTS_PER_PAGE && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setPageSize(TESTS_PER_PAGE);
+                        setCurrentPage(1);
+                      }}
+                      className="text-xs text-muted-foreground hover:text-foreground"
+                    >
+                      Reset ({TESTS_PER_PAGE}/page)
+                    </Button>
+                  )}
+                </div>
+              )}
+
+              <p className="text-center text-xs text-muted-foreground font-mono">
+                {regularTests.length > 0
+                  ? `Showing ${startIndex + 1}–${startIndex + visibleRegularTests.length} of ${regularTests.length} tests (Page ${safePage} of ${totalPages})`
+                  : `Showing ${filteredTests.length} ${filteredTests.length === 1 ? "test" : "tests"}`}
+                {searchQuery.trim() ? ` for "${searchQuery.trim()}"` : ""}
+              </p>
             </div>
           )}
 
