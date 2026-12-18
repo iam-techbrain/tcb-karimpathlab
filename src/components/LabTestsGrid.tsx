@@ -14,6 +14,9 @@ import {
   Droplets,
   Clock,
   Utensils,
+  ChevronDown,
+  ChevronUp,
+  X,
 } from "lucide-react";
 import { TEST_PACKAGES } from "@/data/testsData";
 import { Button } from "@/components/ui/button";
@@ -83,9 +86,13 @@ export default function LabTestsGrid({ onOpenBooking }: LabTestsGridProps) {
     }
   };
 
+  const INITIAL_VISIBLE = 6;
+  const LOAD_MORE_STEP = 9;
+
   const [testList, setTestList] = useState<any[]>(TEST_PACKAGES);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCondition, setActiveCondition] = useState("all");
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
 
   React.useEffect(() => {
     fetch("/api/admin/data")
@@ -106,12 +113,16 @@ export default function LabTestsGrid({ onOpenBooking }: LabTestsGridProps) {
       const matchesSearch =
         !q ||
         (t.name || "").toLowerCase().includes(q) ||
-        (t.description || "").toLowerCase().includes(q);
+        (t.description || "").toLowerCase().includes(q) ||
+        (t.category || "").toLowerCase().includes(q) ||
+        String(t.price || "").includes(q);
       return matchesCondition && matchesSearch;
     });
   }, [testList, searchQuery, activeCondition]);
 
   const regularTests = filteredTests.filter((t) => !t.featured);
+  const visibleRegularTests = regularTests.slice(0, visibleCount);
+  const remainingCount = Math.max(0, regularTests.length - visibleRegularTests.length);
   const featuredPackage = filteredTests.find((t) => t.featured);
 
   return (
@@ -130,12 +141,28 @@ export default function LabTestsGrid({ onOpenBooking }: LabTestsGridProps) {
         <div className="relative">
           <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <Input
-            type="search"
+            type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setVisibleCount(INITIAL_VISIBLE);
+            }}
             placeholder="Search blood tests, CBC, Thyroid, LFT, KFT, Dengue..."
-            className="pl-10 h-11 bg-white"
+            className="pl-10 pr-10 h-11 bg-white"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setVisibleCount(INITIAL_VISIBLE);
+              }}
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1 rounded-full"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -145,13 +172,22 @@ export default function LabTestsGrid({ onOpenBooking }: LabTestsGridProps) {
               type="button"
               size="sm"
               variant={activeCondition === filter.id ? "default" : "outline"}
-              onClick={() => setActiveCondition(filter.id)}
+              onClick={() => {
+                setActiveCondition(filter.id);
+                setVisibleCount(INITIAL_VISIBLE);
+              }}
               className="rounded-full text-xs h-8 px-3.5"
             >
               {filter.label}
             </Button>
           ))}
         </div>
+
+        <p className="text-center text-xs text-muted-foreground font-mono">
+          Showing {visibleRegularTests.length + (featuredPackage ? 1 : 0)} of {filteredTests.length}{" "}
+          {filteredTests.length === 1 ? "test" : "tests"}
+          {searchQuery.trim() ? ` for "${searchQuery.trim()}"` : ""}
+        </p>
       </div>
 
       {/* Empty State */}
@@ -176,7 +212,7 @@ export default function LabTestsGrid({ onOpenBooking }: LabTestsGridProps) {
         </Card>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {regularTests.map((test) => {
+          {visibleRegularTests.map((test) => {
             const saved = test.originalPrice - test.price;
             const meta = getTestLabMeta(test);
             return (
@@ -241,6 +277,44 @@ export default function LabTestsGrid({ onOpenBooking }: LabTestsGridProps) {
               </Card>
             );
           })}
+
+          {/* Show More / Show Less Controls */}
+          {(remainingCount > 0 || visibleCount > INITIAL_VISIBLE) && (
+            <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-center gap-3 pt-2">
+              {remainingCount > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setVisibleCount((prev) => prev + LOAD_MORE_STEP)}
+                  className="gap-2 font-display px-6 border-primary/40 text-primary hover:bg-emerald-50/60"
+                >
+                  <span>Show More Tests ({remainingCount} more)</span>
+                  <ChevronDown className="w-4 h-4" />
+                </Button>
+              )}
+              {remainingCount > LOAD_MORE_STEP && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setVisibleCount(regularTests.length)}
+                  className="text-xs text-muted-foreground hover:text-foreground"
+                >
+                  View All ({regularTests.length})
+                </Button>
+              )}
+              {visibleCount > INITIAL_VISIBLE && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setVisibleCount(INITIAL_VISIBLE)}
+                  className="gap-1 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  <span>Show Less</span>
+                  <ChevronUp className="w-3.5 h-3.5" />
+                </Button>
+              )}
+            </div>
+          )}
 
           {/* Featured Package */}
           {featuredPackage && (
